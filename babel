@@ -1,0 +1,13 @@
+/*module.exports = {
+  presets: [
+    [
+      'babel-preset-expo',
+      {
+        // Enable experimental support for import.meta
+        unstable_transformImportMeta: true,
+        // Optional: disable storing preprocessed files in .expo folder
+        unstable_noStorePreprocessedInDotExp: true,
+      },
+    ],
+  ],
+};*/

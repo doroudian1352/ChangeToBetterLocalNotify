@@ -1,0 +1,87 @@
+import { PersonalActivityDto } from "src/types/CalendarModel";
+import { getToken } from "./authService";
+import { API_ROUTES } from "../routes/ApiRoute";
+import { CalendarActivityDto } from "../types/CalendarModel";
+
+export const GetActivities = async (): Promise<PersonalActivityDto[]> => {
+  return [
+    { id: 1, key: "reading", title: "مطالعه", description: "خواندن یک کتاب" },
+    {
+      id: 2,
+      key: "writing",
+      title: "نوشتن",
+      description: "نوشتن یک پست وبلاگ",
+    },
+    {
+      id: 3,
+      key: "meditation",
+      title: "مدیتیشن",
+      description: "۱۰ دقیقه مدیتیشن کردن",
+    },
+    {
+      id: 4,
+      key: "exercise",
+      title: "ورزش",
+      description: "۳۰ دقیقه پیاده‌روی",
+    },
+    {
+      id: 5,
+      key: "socializing",
+      title: "ارتباط اجتماعی",
+      description: "ملاقات با یک دوست برای قهوه",
+    },
+    { id: 6, key: "gaming", title: "بازی", description: "۱ ساعت بازی ویدیویی" },
+    {
+      id: 7,
+      key: "cooking",
+      title: "آشپزی",
+      description: "پختن یک دستور غذای جدید",
+    },
+    {
+      id: 8,
+      key: "learning",
+      title: "یادگیری",
+      description: "یادگیری یک مهارت جدید",
+    },
+    { id: 9, key: "cleaning", title: "نظافت", description: "تمیز کردن خانه" },
+    {
+      id: 10,
+      key: "gardening",
+      title: "باغبانی",
+      description: "کاشتن یک گیاه جدید",
+    },
+
+    /*{ id: 1, title: "Reading", description: "Read a book" },
+    { id: 2, title: "Writing", description: "Write a blog post" },
+    { id: 3, title: "Meditation", description: "Meditate for 10 minutes" },
+    { id: 4, title: "Exercise", description: "Go for a 30-minute walk" },
+    { id: 5, title: "Socializing", description: "Meet a friend for coffee" },
+    { id: 6, title: "Gaming", description: "Play a video game for 1 hour" },
+    { id: 7, title: "Cooking", description: "Cook a new recipe" },
+    { id: 8, title: "Learning", description: "Learn a new skill" },
+    { id: 9, title: "Cleaning", description: "Clean your home" },
+    { id: 10, title: "Gardening", description: "Plant a new plant" },*/
+  ];
+};
+
+export const getExperiences = async (): Promise<CalendarActivityDto[]> => {
+  try {
+    const token = await getToken();
+    console.log("getExperiences", token);
+    const response = await fetch(API_ROUTES.CalendarActivity, {
+      headers: {
+        "Content-Type": "application/json",
+        ...(token && {
+          Authorization: `Bearer ${token}`,
+        }),
+      },
+    });
+    if (!response.ok) {
+      throw new Error("Failed to fetch experiences");
+    }
+    return await response.json();
+  } catch (error) {
+    console.error("Error fetching experiences:", error);
+    throw error;
+  }
+};

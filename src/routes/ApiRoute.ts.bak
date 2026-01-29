@@ -1,0 +1,20 @@
+const BASE_URL = "http://192.168.1.6:2020";
+
+export const API_ROUTES = {
+  SKILL_BOXES: `${BASE_URL}/Step/MainList`,
+  SKILL_VIDEOS: () => `${BASE_URL}/Home/UsefulData/`,
+  SKILL_BOX_DETAILS: (skillId: number) =>
+    `${BASE_URL}/Step/DetailsList/${skillId}`,
+  ADD_EXPERIENCE: `${BASE_URL}/Home/Exprience`,
+  List_EXPERIENCE: `${BASE_URL}/Home/ExprienceList`,
+  Auth_Login: `${BASE_URL}/Authentication/signin`,
+  Mindset_list: `${BASE_URL}/Home/Mindset`,
+  UsefulActivity_list: `${BASE_URL}/Home/UsefulDataByTag`,
+  Tags_list: `${BASE_URL}/Home/TagList`,
+  WritingGuides_ByCategory: `${BASE_URL}/Home/WritingGuidesWithTag`,
+  Guides_ByDetailId: `${BASE_URL}/Home/GuidesByDetailId`,
+  Recommend_Guides: `${BASE_URL}/Recommend/GetNext`,
+  SimpleActivities: `${BASE_URL}/Home/SimpleActivities`,
+  CalendarActivity: `${BASE_URL}/Calendar/CalendarActivity`,
+  SelectCalendarAct: `${BASE_URL}/Calendar/Calendar`,
+} as const;
