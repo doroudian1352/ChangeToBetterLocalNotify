@@ -116,7 +116,111 @@ const Calendar = () => {
   };
 
   return (
-    <ScrollView>
+    <View style={styles.container}>
+      <ScrollView style={styles.scrollView} contentContainerStyle={styles.contentContainer}>
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>Encourage Message Calendar</Text>
+        </View>
+
+        <View style={styles.dateSection}>
+          <Text style={styles.sectionTitle}>Selected Date</Text>
+          <Text style={styles.dateText}>
+            {selectedDate
+              ? new Date(selectedDate).toLocaleDateString("en-US", {
+                  weekday: "long",
+                  year: "numeric",
+                  month: "long",
+                  day: "numeric",
+                })
+              : "No date selected"}
+          </Text>
+        </View>
+
+        {loading ? (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color="#154411" />
+            <Text style={styles.loadingText}>Loading activities...</Text>
+          </View>
+        ) : (
+          <>
+            <View style={styles.activitiesSection}>
+              <TouchableOpacity
+                style={styles.sectionHeader}
+                onPress={() => setIsActivitiesExpanded(!isActivitiesExpanded)}
+              >
+                <Text style={styles.sectionTitle}>Available Activities</Text>
+                <Icon
+                  name={isActivitiesExpanded ? "chevron-up" : "chevron-down"}
+                  size={24}
+                  color="#154411"
+                />
+              </TouchableOpacity>
+
+              {isActivitiesExpanded && (
+                <View style={styles.activitiesList}>
+                  {availableActivities.length === 0 ? (
+                    <Text style={styles.emptyText}>No activities available</Text>
+                  ) : (
+                    availableActivities.map((activity, index) => (
+                      <TouchableOpacity
+                        key={index}
+                        style={styles.activityCard}
+                        onPress={() => handleAddActivity(activity)}
+                      >
+                        <View style={styles.activityCardContent}>
+                          <Text style={styles.activityTitle}>
+                            {activity.name || "Untitled Activity"}
+                          </Text>
+                          {activity.description && (
+                            <Text style={styles.activityDescription}>
+                              {activity.description}
+                            </Text>
+                          )}
+                        </View>
+                        <Icon
+                          name="add-circle-outline"
+                          size={20}
+                          color="#154411"
+                          style={styles.addIcon}
+                        />
+                      </TouchableOpacity>
+                    ))
+                  )}
+                </View>
+              )}
+            </View>
+
+            <View style={styles.scheduledSection}>
+              <Text style={styles.sectionTitle}>Scheduled Activities</Text>
+              {personalActivities.length === 0 ? (
+                <Text style={styles.emptyText}>
+                  No activities scheduled for this date
+                </Text>
+              ) : (
+                personalActivities.map((activity, index) => (
+                  <View key={index} style={styles.scheduledCard}>
+                    <View style={styles.scheduledCardContent}>
+                      <Text style={styles.scheduledActivityTitle}>
+                        {activity.name || "Untitled Activity"}
+                      </Text>
+                      <Text style={styles.scheduledTime}>
+                        {formatDateTime(activity.scheduledDate, activity.scheduledTime)}
+                      </Text>
+                    </View>
+                    <TouchableOpacity
+                      onPress={() => handleRemoveActivity(index)}
+                      style={styles.removeButton}
+                    >
+                      <Icon name="trash-outline" size={20} color="#d32f2f" />
+                    </TouchableOpacity>
+                  </View>
+                ))
+              )}
+            </View>
+          </>
+        )}
+      </ScrollView>
+
       <Modal
         animationType="fade"
         transparent={true}
@@ -133,14 +237,26 @@ const Calendar = () => {
                 <Icon name="close" size={24} color="#666" />
               </TouchableOpacity>
             </View>
+            {selectedActivity && (
+              <View style={styles.modalBody}>
+                <Text style={styles.modalActivityTitle}>
+                  {selectedActivity.name || "Untitled Activity"}
+                </Text>
+                {selectedActivity.description && (
+                  <Text style={styles.modalActivityDescription}>
+                    {selectedActivity.description}
+                  </Text>
+                )}
+              </View>
+            )}
             <View style={styles.inputGroup}>
               <Text style={styles.inputLabel}>Date</Text>
               <TextInput
                 style={styles.input}
                 value={selectedDate}
                 onChangeText={(text) => setSelectedDate(text)}
-                placeholder="MM/DD/YYYY"
-                editable={false} // Make it read-only
+                placeholder="YYYY-MM-DD"
+                editable={false}
               />
             </View>
             <View style={styles.inputGroup}>
@@ -149,10 +265,13 @@ const Calendar = () => {
                 style={styles.input}
                 value={selectedTime}
                 onChangeText={setSelectedTime}
-                placeholder="HH:mm"
+                placeholder="HH:mm (e.g., 14:30)"
                 keyboardType="numeric"
                 maxLength={5}
               />
+              <Text style={styles.inputHint}>
+                Enter time in 24-hour format (HH:mm)
+              </Text>
             </View>
             <TouchableOpacity
               style={styles.confirmButton}
@@ -163,11 +282,151 @@ const Calendar = () => {
           </View>
         </View>
       </Modal>
-    </ScrollView>
+    </View>
   );
 };
 const styles = StyleSheet.create({
-  // ... (existing styles) ...
+  container: {
+    flex: 1,
+    backgroundColor: "#f5f5f5",
+  },
+  scrollView: {
+    flex: 1,
+  },
+  contentContainer: {
+    padding: 16,
+  },
+  header: {
+    backgroundColor: "#154411",
+    paddingVertical: 20,
+    paddingHorizontal: 20,
+    marginBottom: 20,
+    borderRadius: 8,
+  },
+  headerTitle: {
+    fontSize: 24,
+    fontWeight: "bold",
+    color: "#fff",
+    textAlign: "center",
+  },
+  dateSection: {
+    backgroundColor: "#fff",
+    padding: 16,
+    borderRadius: 8,
+    marginBottom: 20,
+    borderWidth: 1,
+    borderColor: "#e0e0e0",
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: "600",
+    color: "#154411",
+    marginBottom: 8,
+  },
+  dateText: {
+    fontSize: 16,
+    color: "#333",
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingVertical: 40,
+  },
+  loadingText: {
+    marginTop: 12,
+    fontSize: 16,
+    color: "#666",
+  },
+  activitiesSection: {
+    backgroundColor: "#fff",
+    borderRadius: 8,
+    marginBottom: 20,
+    borderWidth: 1,
+    borderColor: "#e0e0e0",
+    overflow: "hidden",
+  },
+  sectionHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: "#e0e0e0",
+  },
+  activitiesList: {
+    padding: 8,
+  },
+  activityCard: {
+    backgroundColor: "#f9f9f9",
+    padding: 12,
+    borderRadius: 8,
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: "#e0e0e0",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  activityCardContent: {
+    flex: 1,
+    marginRight: 8,
+  },
+  activityTitle: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: "#154411",
+  },
+  activityDescription: {
+    fontSize: 14,
+    color: "#666",
+    marginTop: 4,
+  },
+  addIcon: {
+    marginLeft: 8,
+  },
+  scheduledSection: {
+    backgroundColor: "#fff",
+    borderRadius: 8,
+    padding: 16,
+    marginBottom: 20,
+    borderWidth: 1,
+    borderColor: "#e0e0e0",
+  },
+  scheduledCard: {
+    backgroundColor: "#f9f9f9",
+    padding: 12,
+    borderRadius: 8,
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: "#e0e0e0",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  scheduledCardContent: {
+    flex: 1,
+  },
+  scheduledActivityTitle: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: "#154411",
+    marginBottom: 4,
+  },
+  scheduledTime: {
+    fontSize: 14,
+    color: "#666",
+  },
+  removeButton: {
+    padding: 8,
+  },
+  emptyText: {
+    fontSize: 14,
+    color: "#999",
+    fontStyle: "italic",
+    textAlign: "center",
+    paddingVertical: 20,
+  },
   modalOverlay: {
     flex: 1,
     backgroundColor: "rgba(0, 0, 0, 0.5)",

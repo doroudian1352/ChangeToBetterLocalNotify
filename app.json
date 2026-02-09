@@ -1,20 +1,33 @@
 {
   "expo": {
     "name": "ChangeToBetterState",
-    "slug": "ChangeToBetterState",
+    "slug": "changetobetterstate",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "assetBundlePatterns": ["**/*"],
-
+    "assetBundlePatterns": [
+      "**/*"
+    ],
     "extra": {
       "eas": {
         "projectId": "1a9caab1-7f6b-4c68-9060-e2e81ee6f3da"
       }
+    },
+    "android": {
+      "package": "com.a.doroudian.ChangeToBetterState",
+      "runtimeVersion": "1.0.0"
+    },
+    "owner": "a.doroudian",
+    "updates": {
+      "url": "https://u.expo.dev/1a9caab1-7f6b-4c68-9060-e2e81ee6f3da"
+    },
+    "ios": {
+      "runtimeVersion": {
+        "policy": "appVersion"
+      }
     }
   },
-
   "splash": {
     "image": "./assets/splash.png"
   },
