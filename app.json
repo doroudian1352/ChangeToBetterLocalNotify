@@ -2,62 +2,41 @@
   "expo": {
     "name": "ChangeToBetterState",
     "slug": "changetobetterstate",
+    "owner": "a.doroudian",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
-    "assetBundlePatterns": [
-      "**/*"
-    ],
     "extra": {
       "eas": {
         "projectId": "1a9caab1-7f6b-4c68-9060-e2e81ee6f3da"
       }
     },
+    "updates": {
+      "enabled": false
+    },
     "android": {
       "package": "com.a.doroudian.ChangeToBetterState",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#FFFFFF"
+      },
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS"
+      ],
       "runtimeVersion": "1.0.0"
     },
-    "owner": "a.doroudian",
-    "updates": {
-      "url": "https://u.expo.dev/1a9caab1-7f6b-4c68-9060-e2e81ee6f3da"
+    "web": {
+      "favicon": "./assets/favicon.png"
     },
+    "plugins": ["expo-audio", "expo-video", "expo-font"],
+    "assetBundlePatterns": ["**/*"],
     "ios": {
       "runtimeVersion": {
         "policy": "appVersion"
       }
     }
-  },
-  "splash": {
-    "image": "./assets/splash.png"
-  },
-  "updates": {
-    "fallbackToCacheTimeout": 0
-  },
-  "assetBundlePatterns": [
-    "**/*"
-  ],
-  "ios": {
-    "supportsTablet": true
-  },
-  "android": {
-    "adaptiveIcon": {
-      "foregroundImage": "./assets/adaptive-icon.png",
-      "backgroundColor": "#FFFFFF"
-    },
-    "permissions": [
-      "android.permission.RECORD_AUDIO",
-      "android.permission.MODIFY_AUDIO_SETTINGS",
-      "android.permission.RECORD_AUDIO",
-      "android.permission.MODIFY_AUDIO_SETTINGS"
-    ],
-    "package": "com.a.doroudian.ChangeToBetterState"
-  },
-  "web": {
-    "favicon": "./assets/favicon.png"
-  },
-  "plugins": [
-    "expo-audio",
-    "expo-video"
-  ]
+  }
 }
