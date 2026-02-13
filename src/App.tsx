@@ -13,7 +13,8 @@ import Login from "./components/Login/LoginScreen";
 import Writing from "./components/Acts/Writing";
 import Media from "./components/Acts/Media";
 import Calendar from "./components/Acts/Calendar";
-
+import { useEffect } from "react";
+import { registerForPushNotificationsAsync } from "./Utility/Permission";
 const Stack = createNativeStackNavigator();
 
 const theme = {
@@ -25,7 +26,9 @@ const theme = {
     background: "#f5f5f5",
   },
 };
-
+useEffect(() => {
+  registerForPushNotificationsAsync();
+}, []);
 export default function App() {
   return (
     <PaperProvider theme={theme}>

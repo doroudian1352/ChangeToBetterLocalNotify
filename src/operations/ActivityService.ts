@@ -1,4 +1,5 @@
 import { API_ROUTES } from "../routes/ApiRoute";
+
 export const ActivityList = async (): Promise<string[]> => {
   try {
     const response = await fetch(API_ROUTES.SimpleActivities);

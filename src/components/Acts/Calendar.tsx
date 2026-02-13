@@ -13,16 +13,18 @@ import {
 import Icon from "react-native-vector-icons/Ionicons";
 import {
   GetActivities,
+  UserActivities,
   SelectCalendarAct,
 } from "../../operations/CalendarService";
+
 import type {
-  CalendarActivityDto,
+  PersonalActivityDto,
   ScheduledActivity,
 } from "../../types/CalendarModel";
 
 const Calendar = () => {
   const [availableActivities, setAvailableActivities] = useState<
-    CalendarActivityDto[]
+    PersonalActivityDto[]
   >([]);
   const [personalActivities, setPersonalActivities] = useState<
     ScheduledActivity[]
@@ -30,7 +32,7 @@ const Calendar = () => {
   const [loading, setLoading] = useState(false);
   const [timeModalVisible, setTimeModalVisible] = useState(false);
   const [selectedActivity, setSelectedActivity] =
-    useState<CalendarActivityDto | null>(null);
+    useState<PersonalActivityDto | null>(null);
 
   const [selectedTime, setSelectedTime] = useState("");
   const [selectedDate, setSelectedDate] = useState("");
@@ -41,7 +43,12 @@ const Calendar = () => {
       setLoading(true);
       try {
         const data = await GetActivities();
+        const userActivities = await UserActivities();
+        // availableActivities: all activities from GetActivities (data)
+        // personalActivities: user-specific activities from UserActivities
+        console.log("userActivities", userActivities);
         setAvailableActivities(data);
+        setPersonalActivities(userActivities);
       } catch (error) {
         console.error("Failed to load activities:", error);
       } finally {
@@ -58,7 +65,7 @@ const Calendar = () => {
     setSelectedDate(dateString);
   }, []);
 
-  const handleAddActivity = (activity: CalendarActivityDto) => {
+  const handleAddActivity = (activity: PersonalActivityDto) => {
     setSelectedActivity(activity);
     setSelectedTime("");
     setTimeModalVisible(true);
@@ -74,9 +81,12 @@ const Calendar = () => {
       }
       console.log("start Confirm");
       const newScheduledActivity: ScheduledActivity = {
-        ...selectedActivity,
-        scheduledTime: selectedTime,
-        scheduledDate: selectedDate || undefined,
+        id: selectedActivity.id ?? 0,
+        activityId: selectedActivity.id ?? 0,
+        activityName: selectedActivity.name,
+        activitydescription: selectedActivity.description,
+        scTime: selectedTime,
+        scDate: selectedDate || undefined,
       };
 
       setPersonalActivities((prev) => [...prev, newScheduledActivity]);
@@ -86,15 +96,12 @@ const Calendar = () => {
 
       // Call SelectCalendarAct after adding the activity
       try {
-        await SelectCalendarAct(
-          selectedTime,
-          selectedActivity.id // Assuming selectedActivity has a 'subjectId' property
-        );
+        await SelectCalendarAct(selectedTime, selectedActivity.id ?? 0);
         console.log("Successfully scheduled activity with SelectCalendarAct");
       } catch (error) {
         console.error(
           "Failed to schedule activity with SelectCalendarAct:",
-          error
+          error,
         );
         // Handle the error appropriately (e.g., display an error message)
       }
@@ -117,7 +124,10 @@ const Calendar = () => {
 
   return (
     <View style={styles.container}>
-      <ScrollView style={styles.scrollView} contentContainerStyle={styles.contentContainer}>
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.contentContainer}
+      >
         <View style={styles.header}>
           <Text style={styles.headerTitle}>Encourage Message Calendar</Text>
         </View>
@@ -159,7 +169,9 @@ const Calendar = () => {
               {isActivitiesExpanded && (
                 <View style={styles.activitiesList}>
                   {availableActivities.length === 0 ? (
-                    <Text style={styles.emptyText}>No activities available</Text>
+                    <Text style={styles.emptyText}>
+                      No activities available
+                    </Text>
                   ) : (
                     availableActivities.map((activity, index) => (
                       <TouchableOpacity
@@ -197,14 +209,14 @@ const Calendar = () => {
                   No activities scheduled for this date
                 </Text>
               ) : (
-                personalActivities.map((activity, index) => (
+                personalActivities.map((pActivity, index) => (
                   <View key={index} style={styles.scheduledCard}>
                     <View style={styles.scheduledCardContent}>
                       <Text style={styles.scheduledActivityTitle}>
-                        {activity.name || "Untitled Activity"}
+                        {pActivity.activityName || "Untitled Activity"}
                       </Text>
                       <Text style={styles.scheduledTime}>
-                        {formatDateTime(activity.scheduledDate, activity.scheduledTime)}
+                        {formatDateTime(pActivity.scDate, pActivity.scTime)}
                       </Text>
                     </View>
                     <TouchableOpacity
@@ -316,6 +328,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
     borderWidth: 1,
     borderColor: "#e0e0e0",
+    display: "none",
   },
   sectionTitle: {
     fontSize: 18,

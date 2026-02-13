@@ -16,5 +16,6 @@ export const API_ROUTES = {
   Recommend_Guides: `${BASE_URL}/Recommend/GetNext`,
   SimpleActivities: `${BASE_URL}/Home/SimpleActivities`,
   CalendarActivity: `${BASE_URL}/Calendar/CalendarActivity`,
+  UserCalendar: `${BASE_URL}/Calendar/UserCalendar`,
   SelectCalendarAct: `${BASE_URL}/Calendar/Calendar`,
 } as const;

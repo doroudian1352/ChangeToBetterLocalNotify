@@ -1,53 +1,53 @@
 import { PersonalActivityDto } from "src/types/CalendarModel";
 import { getToken } from "./authService";
 import { API_ROUTES } from "../routes/ApiRoute";
-import { CalendarActivityDto } from "../types/CalendarModel";
+import type { ScheduledActivity } from "../types/CalendarModel";
 
 export const GetConstActivities = async (): Promise<PersonalActivityDto[]> => {
   return [
-    { id: 1, key: "reading", title: "مطالعه", description: "خواندن یک کتاب" },
+    { id: 1, key: "reading", name: "مطالعه", description: "خواندن یک کتاب" },
     {
       id: 2,
       key: "writing",
-      title: "نوشتن",
+      name: "نوشتن",
       description: "نوشتن یک پست وبلاگ",
     },
     {
       id: 3,
       key: "meditation",
-      title: "مدیتیشن",
+      name: "مدیتیشن",
       description: "۱۰ دقیقه مدیتیشن کردن",
     },
     {
       id: 4,
       key: "exercise",
-      title: "ورزش",
+      name: "ورزش",
       description: "۳۰ دقیقه پیاده‌روی",
     },
     {
       id: 5,
       key: "socializing",
-      title: "ارتباط اجتماعی",
+      name: "ارتباط اجتماعی",
       description: "ملاقات با یک دوست برای قهوه",
     },
-    { id: 6, key: "gaming", title: "بازی", description: "۱ ساعت بازی ویدیویی" },
+    { id: 6, key: "gaming", name: "بازی", description: "۱ ساعت بازی ویدیویی" },
     {
       id: 7,
       key: "cooking",
-      title: "آشپزی",
+      name: "آشپزی",
       description: "پختن یک دستور غذای جدید",
     },
     {
       id: 8,
       key: "learning",
-      title: "یادگیری",
+      name: "یادگیری",
       description: "یادگیری یک مهارت جدید",
     },
-    { id: 9, key: "cleaning", title: "نظافت", description: "تمیز کردن خانه" },
+    { id: 9, key: "cleaning", name: "نظافت", description: "تمیز کردن خانه" },
     {
       id: 10,
       key: "gardening",
-      title: "باغبانی",
+      name: "باغبانی",
       description: "کاشتن یک گیاه جدید",
     },
 
@@ -64,11 +64,11 @@ export const GetConstActivities = async (): Promise<PersonalActivityDto[]> => {
   ];
 };
 
-export const GetActivities = async (): Promise<CalendarActivityDto[]> => {
+export const GetActivities = async (): Promise<PersonalActivityDto[]> => {
   try {
     const token = await getToken();
-    console.log("GetActivities ", token);
-    const response = await fetch(API_ROUTES.CalendarActivity, {
+    console.log("GetActivities (PersonalActivityDto) ", token);
+    const response = await fetch(API_ROUTES.SimpleActivities, {
       headers: {
         "Content-Type": "application/json",
         ...(token && {
@@ -77,18 +77,25 @@ export const GetActivities = async (): Promise<CalendarActivityDto[]> => {
       },
     });
     if (!response.ok) {
-      throw new Error("Failed to fetch experiences");
+      throw new Error("Failed to fetch activities");
     }
-    return await response.json();
+    const data = await response.json();
+    // Map API response into PersonalActivityDto shape
+    return (data as any[]).map((item) => ({
+      id: item.id,
+      key: item.key ?? item.name,
+      name: item.name,
+      description: item.description,
+    }));
   } catch (error) {
-    console.error("Error fetching experiences:", error);
+    console.error("Error fetching activities:", error);
     throw error;
   }
 };
 
 export const SelectCalendarAct = async (
   time: string,
-  subjectId: number
+  subjectId: number,
 ): Promise<any> => {
   const token = await getToken();
   //const decodedToken = await getDecodedToken();
@@ -98,7 +105,7 @@ export const SelectCalendarAct = async (
     JSON.stringify({
       time,
       subjectId,
-    })
+    }),
   );
   const response = await fetch(API_ROUTES.SelectCalendarAct, {
     method: "POST",
@@ -117,4 +124,34 @@ export const SelectCalendarAct = async (
     throw new Error("Failed to add SelectCalendarAct");
   }
   return response.json();
+};
+export const UserActivities = async (): Promise<ScheduledActivity[]> => {
+  try {
+    console.log("UserCalendar");
+    const token = await getToken();
+    const response = await fetch(API_ROUTES.UserCalendar, {
+      headers: {
+        "Content-Type": "application/json",
+        ...(token && {
+          Authorization: `Bearer ${token}`,
+        }),
+      },
+    });
+    if (!response.ok) {
+      throw new Error("API request failed");
+    }
+    const data = await response.json();
+    // Map API response into ScheduledActivity shape
+    return (data as any[]).map((item) => ({
+      id: item.id ?? item.activityId,
+      activityId: item.activityId ?? item.id,
+      activityName: item.activityName ?? item.name,
+      activitydescription: item.activitydescription ?? item.description,
+      scTime: item.scTime ?? item.scheduledTime ?? "",
+      scDate: item.scDate ?? item.scheduledDate,
+    }));
+  } catch (error) {
+    console.warn("Failed to fetch user activities:", error);
+    return [];
+  }
 };
