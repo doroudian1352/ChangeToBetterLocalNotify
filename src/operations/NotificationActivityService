@@ -1,0 +1,79 @@
+import { scheduleActivityNotification } from "./notificationService";
+import { NotificationActivity } from "../types/CalendarModel";
+
+import * as Notifications from "expo-notifications";
+
+// ------------------------------------------------
+// SAVE ACTIVITY
+// ------------------------------------------------
+export async function handleSaveActivity(
+  saveActivityToDatabase: () => Promise<NotificationActivity>,
+  updateActivityNotificationId: (
+    activityId: number,
+    notificationId: string | null,
+  ) => Promise<void>,
+) {
+  const newActivity = await saveActivityToDatabase();
+
+  const notificationId = await scheduleActivityNotification(
+    newActivity.date,
+    newActivity.title,
+    newActivity.id,
+  );
+
+  if (notificationId) {
+    await updateActivityNotificationId(newActivity.id, notificationId);
+  }
+
+  return newActivity;
+}
+
+// ------------------------------------------------
+// CANCEL NOTIFICATION
+// ------------------------------------------------
+export async function cancelActivityNotification(
+  notificationId?: string | null,
+) {
+  if (!notificationId) return;
+
+  await Notifications.cancelScheduledNotificationAsync(notificationId);
+}
+
+// ------------------------------------------------
+// DELETE ACTIVITY
+// ------------------------------------------------
+export async function handleDeleteActivity(
+  activity: NotificationActivity,
+  deleteActivityFromDatabase: (id: number) => Promise<void>,
+) {
+  await cancelActivityNotification(activity.notificationId);
+
+  await deleteActivityFromDatabase(activity.id);
+}
+
+// ------------------------------------------------
+// UPDATE ACTIVITY TIME
+// ------------------------------------------------
+export async function handleUpdateActivityTime(
+  activity: NotificationActivity,
+  newDate: Date,
+  updateActivityNotificationId: (
+    activityId: number,
+    notificationId: string | null,
+  ) => Promise<void>,
+) {
+  // Cancel old notification
+  await cancelActivityNotification(activity.notificationId);
+
+  // Schedule new one
+  const newNotificationId = await scheduleActivityNotification(
+    newDate,
+    activity.title,
+    activity.id,
+  );
+
+  // Update DB
+  if (newNotificationId) {
+    await updateActivityNotificationId(activity.id, newNotificationId);
+  }
+}
