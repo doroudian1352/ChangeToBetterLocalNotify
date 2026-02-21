@@ -33,7 +33,7 @@ export async function ScheduleDailyActivityNotification(
   hour: number,
   minute: number,
   activityId: number,
-) {
+): Promise<string> {
   const notificationId = await Notifications.scheduleNotificationAsync({
     content: {
       title: "🌿 Gentle Reminder",

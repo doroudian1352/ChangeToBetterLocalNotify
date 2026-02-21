@@ -96,7 +96,11 @@ const Calendar = () => {
 
       // Call SelectCalendarAct after adding the activity
       try {
-        await SelectCalendarAct(selectedTime, selectedActivity.id ?? 0);
+        await SelectCalendarAct(
+          selectedTime,
+          selectedActivity.name,
+          selectedActivity.id ?? 0,
+        );
         console.log("Successfully scheduled activity with SelectCalendarAct");
       } catch (error) {
         console.error(

@@ -15,3 +15,10 @@ export interface CalendarActivityDto {
   activityName: string;
   activitydescription: string;
 }
+// ---- Types (optional but recommended) ----
+export interface NotificationActivity {
+  id: number;
+  title: string;
+  date: Date;
+  notificationId?: string | null;
+}
