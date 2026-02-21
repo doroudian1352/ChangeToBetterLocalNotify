@@ -2,6 +2,7 @@ import { PersonalActivityDto } from "src/types/CalendarModel";
 import { getToken } from "./authService";
 import { API_ROUTES } from "../routes/ApiRoute";
 import type { ScheduledActivity } from "../types/CalendarModel";
+import { ScheduleDailyActivityNotification } from "./notificationService";
 
 export const GetConstActivities = async (): Promise<PersonalActivityDto[]> => {
   return [
@@ -95,7 +96,8 @@ export const GetActivities = async (): Promise<PersonalActivityDto[]> => {
 
 export const SelectCalendarAct = async (
   time: string,
-  subjectId: number,
+  alias:string,
+  activitytId: number,
 ): Promise<any> => {
   const token = await getToken();
   //const decodedToken = await getDecodedToken();
@@ -104,8 +106,17 @@ export const SelectCalendarAct = async (
     "SelectCalendarAct",
     JSON.stringify({
       time,
-      subjectId,
+      activitytId,
     }),
+  );
+  const [hourStr, minuteStr] = time.split(":");
+  const hour = parseInt(hourStr, 10);
+  const minute = parseInt(minuteStr, 10);
+  const notificationId = await ScheduleDailyActivityNotification(
+    alias,
+    hour,
+    minute,
+    activitytId,
   );
   const response = await fetch(API_ROUTES.SelectCalendarAct, {
     method: "POST",
@@ -117,7 +128,8 @@ export const SelectCalendarAct = async (
     },
     body: JSON.stringify({
       time,
-      subjectId,
+      activitytId,
+      notificationId,
     }),
   });
   if (!response.ok) {
