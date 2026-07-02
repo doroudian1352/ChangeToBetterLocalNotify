@@ -9,7 +9,7 @@ import SkillBoxDetailScreen from "./components/Skill/SkillBoxDetail";
 import UsefulActivities from "./components/Skill/GoalsScreen";
 import Videos from "./components/Skill/VideosScreen";
 import Mindset from "./components/Skill/MindsetScreen";
-import Login from "./components/Login/LoginScreen";
+import Login from "./components/Login/LoginScreenTest";
 import Writing from "./components/Acts/Writing";
 import Media from "./components/Acts/Media";
 import Calendar from "./components/Acts/Calendar";
@@ -26,10 +26,11 @@ const theme = {
     background: "#f5f5f5",
   },
 };
-useEffect(() => {
-  registerForPushNotificationsAsync();
-}, []);
+
 export default function App() {
+  useEffect(() => {
+    registerForPushNotificationsAsync();
+  }, []);
   return (
     <PaperProvider theme={theme}>
       <NavigationContainer>

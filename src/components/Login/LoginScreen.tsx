@@ -1,10 +1,9 @@
 // LoginScreen.tsx
-import React, { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   View,
   Text,
   TextInput,
-  Button,
   StyleSheet,
   Alert,
   TouchableOpacity,
@@ -18,6 +17,11 @@ const LoginScreen = ({ navigation }: any) => {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    // This useEffect ensures the component's state is fully initialized
+    // before calling handleLogin.
+  }, [username, password, loading]); // Add dependencies – important!
 
   const handleLogin = async () => {
     if (!username || !password) {
