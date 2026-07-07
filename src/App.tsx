@@ -9,12 +9,18 @@ import SkillBoxDetailScreen from "./components/Skill/SkillBoxDetail";
 import UsefulActivities from "./components/Skill/GoalsScreen";
 import Videos from "./components/Skill/VideosScreen";
 import Mindset from "./components/Skill/MindsetScreen";
-import Login from "./components/Login/LoginScreenTest";
+import Login from "./components/Login/LoginScreen";
 import Writing from "./components/Acts/Writing";
 import Media from "./components/Acts/Media";
 import Calendar from "./components/Acts/Calendar";
-import { useEffect } from "react";
-import { registerForPushNotificationsAsync } from "./Utility/Permission";
+import NotificationScreen from "./components/NotifyScreen/NotificationScreen";
+import { useEffect, useState } from "react";
+//import { registerForPushNotificationsAsync } from "./Utility/Permission";
+import {
+  configureNotificationHandler,
+  requestNotificationPermissions,
+} from "./NotifyService/setup";
+
 const Stack = createNativeStackNavigator();
 
 const theme = {
@@ -28,9 +34,20 @@ const theme = {
 };
 
 export default function App() {
+  const [notificationsEnabled, setNotificationsEnabled] = useState(false);
+
   useEffect(() => {
-    registerForPushNotificationsAsync();
+    void (async () => {
+      configureNotificationHandler();
+
+      const granted = await requestNotificationPermissions();
+
+      setNotificationsEnabled(granted);
+
+      console.log("Notification permission:", granted);
+    })();
   }, []);
+
   return (
     <PaperProvider theme={theme}>
       <NavigationContainer>
@@ -65,6 +82,10 @@ export default function App() {
           />
           <Stack.Screen name="Media" component={Media} />
           <Stack.Screen name="Calendar" component={Calendar} />
+          <Stack.Screen
+            name="NotificationManage"
+            component={NotificationScreen}
+          />
         </Stack.Navigator>
       </NavigationContainer>
     </PaperProvider>
