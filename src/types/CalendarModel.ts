@@ -15,6 +15,12 @@ export interface CalendarActivityDto {
   activityName: string;
   activitydescription: string;
 }
+
+export interface ReminActivityDto {
+  id: number; // corresponds to long? in C#
+  name: string;
+  description: string;
+}
 // ---- Types (optional but recommended) ----
 export interface NotificationActivity {
   id: number;

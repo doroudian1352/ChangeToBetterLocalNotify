@@ -1,8 +1,8 @@
 import { PersonalActivityDto } from "src/types/CalendarModel";
-import { getToken } from "./authService";
+import { getToken } from "../operations/authService";
 import { API_ROUTES } from "../routes/ApiRoute";
 import type { ScheduledActivity } from "../types/CalendarModel";
-import { ScheduleDailyActivityNotification } from "./notificationService";
+import { ScheduleDailyActivityNotification } from "../operations/notificationService";
 
 export const GetConstActivities = async (): Promise<PersonalActivityDto[]> => {
   return [
@@ -96,7 +96,7 @@ export const GetActivities = async (): Promise<PersonalActivityDto[]> => {
 
 export const SelectCalendarAct = async (
   time: string,
-  alias:string,
+  alias: string,
   activitytId: number,
 ): Promise<any> => {
   const token = await getToken();

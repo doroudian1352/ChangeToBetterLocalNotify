@@ -15,7 +15,7 @@ import {
   GetActivities,
   UserActivities,
   SelectCalendarAct,
-} from "../../operations/CalendarService";
+} from "../../NotifyService/CalendarService";
 
 import type {
   PersonalActivityDto,

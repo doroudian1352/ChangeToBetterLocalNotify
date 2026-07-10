@@ -83,7 +83,7 @@ export default function App() {
           <Stack.Screen name="Media" component={Media} />
           <Stack.Screen name="Calendar" component={Calendar} />
           <Stack.Screen
-            name="NotificationManage"
+            name="NotificationScreen"
             component={NotificationScreen}
           />
         </Stack.Navigator>

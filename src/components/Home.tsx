@@ -126,7 +126,7 @@ const Home = () => {
 
           <TouchableOpacity
             style={styles.box}
-            onPress={() => navigation.navigate("Calendar")}
+            onPress={() => navigation.navigate("NotificationScreen")}
             activeOpacity={0.8}
           >
             <Text style={styles.boxTitle} pointerEvents="none">

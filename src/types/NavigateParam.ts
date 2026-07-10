@@ -9,6 +9,7 @@ export type RootStackParamList = {
   Videos: undefined;
   Media: undefined;
   Calendar: undefined;
+  NotificationScreen: undefined;
   Writing:
     | undefined
     | {

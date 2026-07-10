@@ -1,4 +1,5 @@
-const BASE_URL = "http://192.168.1.5:2020";
+const BASE_URL = "http://10.219.146.196:2020";
+//const BASE_URL = "http://192.168.1.5:2020";
 
 export const API_ROUTES = {
   SKILL_BOXES: `${BASE_URL}/Step/MainList`,
