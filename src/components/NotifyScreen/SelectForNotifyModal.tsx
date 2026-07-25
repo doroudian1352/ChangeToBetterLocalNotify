@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   FlatList,
   Modal,
@@ -9,16 +9,17 @@ import {
   View,
 } from "react-native";
 
-import { HOURLY_ITEMS } from "../../data/hourlyContent";
+import { RemindActivityList } from "../../operations/ActivityService";
+import { RemindActivityDto } from "../../types/CalendarModel";
 import { SelectedActivity } from "../../types/SelectedActivity";
 
 type Props = {
   visible: boolean;
   activities: SelectedActivity[];
 
-  onAddActivity: (index: number, intervalMinutes: number) => void;
+  onAddActivity: (id: number, intervalMinutes: number) => void;
 
-  onRemoveActivity: (index: number) => void;
+  onRemoveActivity: (id: number) => void;
 
   onClose: () => void;
 };
@@ -30,28 +31,38 @@ export default function ActivityPickerModal({
   onRemoveActivity,
   onClose,
 }: Props) {
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [activitiesList, setActivitiesList] = useState<RemindActivityDto[]>([]);
+  const [selectedActivityId, setSelectedActivityId] = useState<number | null>(
+    null,
+  );
 
   const [intervalText, setIntervalText] = useState("60");
 
-  const isSelected = (index: number) =>
-    activities.some((x) => x.index === index);
+  useEffect(() => {
+    const loadActivities = async () => {
+      const data = await RemindActivityList();
+      setActivitiesList(data);
+    };
 
-  const getInterval = (index: number) =>
-    activities.find((x) => x.index === index)?.intervalMinutes;
+    void loadActivities();
+  }, []);
 
-  const handlePressActivity = (index: number) => {
-    if (isSelected(index)) {
-      onRemoveActivity(index);
+  const isSelected = (id: number) => activities.some((x) => x.id === id);
+
+  const getInterval = (id: number) =>
+    activities.find((x) => x.id === id)?.intervalMinutes;
+
+  const handlePressActivity = (id: number) => {
+    if (isSelected(id)) {
+      onRemoveActivity(id);
       return;
     }
 
-    setSelectedIndex(index);
-    setIntervalText("60");
+    setSelectedActivityId(id);
   };
 
   const handleSaveInterval = () => {
-    if (selectedIndex === null) {
+    if (selectedActivityId === null) {
       return;
     }
 
@@ -61,9 +72,9 @@ export default function ActivityPickerModal({
       return;
     }
 
-    onAddActivity(selectedIndex, interval);
+    onAddActivity(selectedActivityId, interval);
 
-    setSelectedIndex(null);
+    setSelectedActivityId(null);
   };
 
   return (
@@ -73,21 +84,22 @@ export default function ActivityPickerModal({
           <Text style={styles.title}>Choose Activities</Text>
 
           <FlatList
-            data={HOURLY_ITEMS}
-            keyExtractor={(_, index) => index.toString()}
-            renderItem={({ item, index }) => {
-              const selected = isSelected(index);
+            data={activitiesList}
+            keyExtractor={(item) => item.id.toString()}
+            renderItem={({ item }) => {
+              const selected = isSelected(item.id);
 
               return (
                 <Pressable
                   style={[styles.row, selected && styles.selectedRow]}
-                  onPress={() => handlePressActivity(index)}
+                  onPress={() => handlePressActivity(item.id)}
                 >
-                  <Text style={styles.activity}>{item.activity}</Text>
+                  <Text style={styles.activity}>{item.name}</Text>
+                  <Text style={styles.description}>{item.description}</Text>
 
                   {selected && (
                     <Text style={styles.interval}>
-                      Every {getInterval(index)} min
+                      Every {getInterval(item.id)} min
                     </Text>
                   )}
                 </Pressable>
@@ -101,7 +113,11 @@ export default function ActivityPickerModal({
         </View>
       </Modal>
 
-      <Modal visible={selectedIndex !== null} transparent animationType="fade">
+      <Modal
+        visible={selectedActivityId !== null}
+        transparent
+        animationType="fade"
+      >
         <View style={styles.overlay}>
           <View style={styles.dialog}>
             <Text style={styles.dialogTitle}>Reminder Interval</Text>
@@ -119,7 +135,7 @@ export default function ActivityPickerModal({
             <View style={styles.dialogButtons}>
               <Pressable
                 style={styles.cancelButton}
-                onPress={() => setSelectedIndex(null)}
+                onPress={() => setSelectedActivityId(null)}
               >
                 <Text>Cancel</Text>
               </Pressable>
@@ -172,6 +188,12 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontSize: 16,
     fontWeight: "600",
+  },
+
+  description: {
+    color: "#cbd5e1",
+    fontSize: 13,
+    marginTop: 6,
   },
 
   interval: {

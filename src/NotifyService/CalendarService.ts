@@ -94,7 +94,44 @@ export const GetActivities = async (): Promise<PersonalActivityDto[]> => {
   }
 };
 
-export const SelectCalendarAct = async (
+export const SaveCalendarAct = async (
+  times: string,
+  notificationIds: string,
+  activitytId: number,
+): Promise<any> => {
+  const token = await getToken();
+  //const decodedToken = await getDecodedToken();
+  // console.log("decodedToken", decodedToken);
+  console.log(
+    "SelectCalendarAct",
+    JSON.stringify({
+      times,
+      activitytId,
+    }),
+  );
+  var scTime = times;
+  var notificationId = notificationIds;
+  const response = await fetch(API_ROUTES.SaveCalendarAct, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token && {
+        Authorization: `Bearer ${token}`,
+      }),
+    },
+    body: JSON.stringify({
+      scTime,
+      activitytId,
+      notificationId,
+    }),
+  });
+  if (!response.ok) {
+    throw new Error("Failed to add SelectCalendarAct");
+  }
+  return response.json();
+};
+
+export const RegisterCalendarAct = async (
   time: string,
   alias: string,
   activitytId: number,
@@ -103,7 +140,7 @@ export const SelectCalendarAct = async (
   //const decodedToken = await getDecodedToken();
   // console.log("decodedToken", decodedToken);
   console.log(
-    "SelectCalendarAct",
+    "RegisterCalendarAct",
     JSON.stringify({
       time,
       activitytId,
@@ -118,7 +155,7 @@ export const SelectCalendarAct = async (
     minute,
     activitytId,
   );
-  const response = await fetch(API_ROUTES.SelectCalendarAct, {
+  const response = await fetch(API_ROUTES.SaveCalendarAct, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -133,7 +170,7 @@ export const SelectCalendarAct = async (
     }),
   });
   if (!response.ok) {
-    throw new Error("Failed to add SelectCalendarAct");
+    throw new Error("Failed to add RegisterCalendarAct");
   }
   return response.json();
 };

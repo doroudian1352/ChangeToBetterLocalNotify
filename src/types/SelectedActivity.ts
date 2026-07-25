@@ -1,5 +1,5 @@
 export type SelectedActivity = {
-  index: number;
+  id: number;
   intervalMinutes: number;
   notificationIds: string[];
 };

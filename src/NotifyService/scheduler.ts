@@ -1,32 +1,42 @@
 import * as Notifications from "expo-notifications";
-import { HOURLY_ITEMS, type HourlyItem } from "../data/hourlyContent";
+import { RemindActivityList } from "../operations/ActivityService";
 import { step, info, warn } from "../logger";
 
 const HOURS_AHEAD = 24;
 const MS_PER_HOUR = 60 * 60 * 1000;
 const TEST_MODE = true;
-function resolveItems(selectedIndices?: number[]): HourlyItem[] {
-  if (!selectedIndices || selectedIndices.length === 0) {
-    return HOURLY_ITEMS;
+type ReminderActivity = Awaited<ReturnType<typeof RemindActivityList>>[number];
+
+async function resolveItems(
+  selectedIds?: number[],
+): Promise<ReminderActivity[]> {
+  const items = await RemindActivityList();
+  if (!selectedIds || selectedIds.length === 0) {
+    return items;
   }
-  return selectedIndices.map((index) => HOURLY_ITEMS[index]);
+  return items.filter((item) => selectedIds.includes(item.id));
 }
 
-function itemForHour(items: HourlyItem[], offset: number, startIndex: number) {
+function itemForHour(
+  items: ReminderActivity[],
+  offset: number,
+  startIndex: number,
+) {
   const index = (startIndex + offset) % items.length;
   return items[index];
 }
 
 /** Schedule the next 24 hourly local notifications with rotating slogans and activities. */
 export async function scheduleHourlyNotifications(
-  selectedIndices?: number[],
-  startIndex = Math.floor(Date.now() / MS_PER_HOUR) %
-    (selectedIndices?.length || HOURLY_ITEMS.length),
+  selectedIds?: number[],
+  startIndex = Math.floor(Date.now() / MS_PER_HOUR),
 ): Promise<number> {
-  const items = resolveItems(selectedIndices);
+  const items = await resolveItems(selectedIds);
   if (items.length === 0) {
     return 0;
   }
+
+  const normalizedStartIndex = startIndex % items.length;
 
   step("scheduleHourlyNotifications: start", {
     startIndex,
@@ -43,13 +53,13 @@ export async function scheduleHourlyNotifications(
   let scheduled = 0;
 
   for (let i = 0; i < HOURS_AHEAD; i++) {
-    const item = itemForHour(items, i, startIndex);
+    const item = itemForHour(items, i, normalizedStartIndex);
     const triggerDate = new Date(now + (i + 1) * MS_PER_HOUR);
 
     await Notifications.scheduleNotificationAsync({
       content: {
-        title: item.slogan,
-        body: `Happy activity: ${item.activity}`,
+        title: item.name,
+        body: `Happy activity: ${item.description}`,
         sound: true,
       },
       trigger: {
@@ -61,7 +71,7 @@ export async function scheduleHourlyNotifications(
     scheduled += 1;
     info("Scheduled notification", {
       when: triggerDate.toISOString(),
-      slogan: item.slogan,
+      slogan: item.name, //.slogan,
     });
   }
 
@@ -111,10 +121,15 @@ export async function getScheduledCount(): Promise<number> {
 }
 
 export async function scheduleActivityNotifications(
-  index: number,
+  activityId: number,
   intervalMinutes: number,
 ): Promise<string[]> {
-  const item = HOURLY_ITEMS[index];
+  const items = await RemindActivityList();
+  const item = items.find((activity) => activity.id === activityId);
+
+  if (!item) {
+    return [];
+  }
 
   const ids: string[] = [];
   console.log("====================================");
@@ -130,8 +145,8 @@ export async function scheduleActivityNotifications(
   ) {
     const id = await Notifications.scheduleNotificationAsync({
       content: {
-        title: item.slogan,
-        body: item.activity,
+        title: item.name,
+        body: item.description,
         sound: true,
       },
       trigger: {

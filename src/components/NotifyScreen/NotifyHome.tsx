@@ -8,7 +8,7 @@ import {
 } from "react-native";
 
 export type SelectedDisplayActivity = {
-  index: number;
+  id: number;
   slogan: string;
   activity: string;
   intervalMinutes: number;
@@ -20,7 +20,7 @@ type Props = {
   statusMessage: string;
   onChooseActivities: () => void;
   onToggleNotifications: () => void;
-  onRemoveActivity: (index: number) => void;
+  onRemoveActivity: (id: number) => void;
 };
 
 export default function HomeScreen({
@@ -48,7 +48,7 @@ export default function HomeScreen({
       ) : (
         <FlatList
           data={selected}
-          keyExtractor={(_, index) => String(index)}
+          keyExtractor={(item) => String(item.id)}
           style={styles.list}
           contentContainerStyle={styles.listContent}
           renderItem={({ item }) => (
@@ -57,7 +57,7 @@ export default function HomeScreen({
                 <Text style={styles.activitySlogan}>{item.slogan}</Text>
                 <Pressable
                   style={styles.removeButton}
-                  onPress={() => onRemoveActivity(item.index)}
+                  onPress={() => onRemoveActivity(item.id)}
                   hitSlop={8}
                 >
                   <Text style={styles.removeText}>Remove</Text>
