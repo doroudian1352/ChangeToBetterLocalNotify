@@ -162,6 +162,34 @@ export async function scheduleActivityNotifications(
   return ids;
 }
 
+export async function scheduleActivityNotification(
+  activityId: number,
+  time: string,
+): Promise<string> {
+  const items = await RemindActivityList();
+  const item = items.find((activity) => activity.id === activityId);
+
+  const ids: string[] = [];
+  console.log("====================================");
+  console.log("Start Register Notification");
+  console.log("====================================");
+
+  const [hours, minutes] = time.split(":").map(Number);
+
+  const notificationId = await Notifications.scheduleNotificationAsync({
+    content: { title: "Reminder", body: "..." },
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.DAILY,
+      hour: hours,
+      minute: minutes,
+    },
+  });
+  info("Scheduled activity notification Id: " + notificationId);
+  ids.push(notificationId);
+
+  return notificationId;
+}
+
 export async function cancelActivityNotifications(notificationIds: string[]) {
   info("Remove NotificationIds: " + notificationIds);
   for (const id of notificationIds) {

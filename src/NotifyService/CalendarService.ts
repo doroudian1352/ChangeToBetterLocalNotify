@@ -3,6 +3,7 @@ import { getToken } from "../operations/authService";
 import { API_ROUTES } from "../routes/ApiRoute";
 import type { ScheduledActivity } from "../types/CalendarModel";
 import { ScheduleDailyActivityNotification } from "../operations/notificationService";
+import type { SelectedDisplayActivity } from "./manageNotification";
 
 export const GetConstActivities = async (): Promise<PersonalActivityDto[]> => {
   return [
@@ -97,7 +98,7 @@ export const GetActivities = async (): Promise<PersonalActivityDto[]> => {
 export const SaveCalendarAct = async (
   times: string,
   notificationIds: string,
-  activitytId: number,
+  activityId: number,
 ): Promise<any> => {
   const token = await getToken();
   //const decodedToken = await getDecodedToken();
@@ -106,7 +107,7 @@ export const SaveCalendarAct = async (
     "SelectCalendarAct",
     JSON.stringify({
       times,
-      activitytId,
+      activityId,
     }),
   );
   var scTime = times;
@@ -121,7 +122,7 @@ export const SaveCalendarAct = async (
     },
     body: JSON.stringify({
       scTime,
-      activitytId,
+      activityId,
       notificationId,
     }),
   });
@@ -134,7 +135,7 @@ export const SaveCalendarAct = async (
 export const RegisterCalendarAct = async (
   time: string,
   alias: string,
-  activitytId: number,
+  activityId: number,
 ): Promise<any> => {
   const token = await getToken();
   //const decodedToken = await getDecodedToken();
@@ -143,7 +144,7 @@ export const RegisterCalendarAct = async (
     "RegisterCalendarAct",
     JSON.stringify({
       time,
-      activitytId,
+      activityId,
     }),
   );
   const [hourStr, minuteStr] = time.split(":");
@@ -153,7 +154,7 @@ export const RegisterCalendarAct = async (
     alias,
     hour,
     minute,
-    activitytId,
+    activityId,
   );
   const response = await fetch(API_ROUTES.SaveCalendarAct, {
     method: "POST",
@@ -165,9 +166,29 @@ export const RegisterCalendarAct = async (
     },
     body: JSON.stringify({
       time,
-      activitytId,
+      activityId,
       notificationId,
     }),
+  });
+  if (!response.ok) {
+    throw new Error("Failed to fetch user calendars");
+  }
+  return response.json();
+};
+
+export const GetUserCalendars = async (): Promise<SelectedDisplayActivity[]> => {
+  const token = await getToken();
+
+  console.log("GetUserCalendars");
+
+  const response = await fetch(API_ROUTES.UserCalendarActivities, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token && {
+        Authorization: `Bearer ${token}`,
+      }),
+    },
   });
   if (!response.ok) {
     throw new Error("Failed to add RegisterCalendarAct");

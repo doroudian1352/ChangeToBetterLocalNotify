@@ -1,6 +1,6 @@
 const BASE_URL = "http://10.41.16.196:2020";
 //const BASE_URL = "http://192.168.1.2:2020";
-//dotnet EndPoint.WebApi.dll --url http://10.219.146.196:2020
+//dotnet EndPoint.WebApi.dll --url http://10.41.16.196:2020
 export const API_ROUTES = {
   SKILL_BOXES: `${BASE_URL}/Step/MainList`,
   SKILL_VIDEOS: () => `${BASE_URL}/Home/UsefulData/`,
@@ -19,5 +19,6 @@ export const API_ROUTES = {
   CalendarActivity: `${BASE_URL}/Calendar/CalendarActivity`,
   AddCalendarNotify: `${BASE_URL}/Calendar/UpdateNotification`,
   UserCalendar: `${BASE_URL}/Calendar/UserCalendar`,
+  UserCalendarActivities: `${BASE_URL}/Calendar/UserActivities`,
   SaveCalendarAct: `${BASE_URL}/Calendar/Calendar`,
 } as const;

@@ -6,13 +6,10 @@ import {
   Switch,
   FlatList,
 } from "react-native";
+import { useEffect, useState } from "react";
 
-export type SelectedDisplayActivity = {
-  id: number;
-  slogan: string;
-  activity: string;
-  intervalMinutes: number;
-};
+import { GetUserCalendars } from "../../NotifyService/CalendarService";
+import type { SelectedDisplayActivity } from "../../NotifyService/manageNotification";
 
 type Props = {
   enabled: boolean;
@@ -31,30 +28,57 @@ export default function HomeScreen({
   onToggleNotifications,
   onRemoveActivity,
 }: Props) {
+  const [calendarActivities, setCalendarActivities] =
+    useState<SelectedDisplayActivity[]>(selected);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadUserCalendars = async () => {
+      try {
+        const calendars = await GetUserCalendars();
+
+        if (isMounted) {
+          setCalendarActivities(calendars);
+        }
+      } catch (error) {
+        console.error("Failed to load user calendars", error);
+      }
+    };
+
+    void loadUserCalendars();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [selected]);
+
   return (
     <View style={styles.container}>
       <Text style={styles.logo}>😊</Text>
 
       <Text style={styles.title}>Notify Hourly Happiness</Text>
 
-      <Text style={styles.subtitle}>{selected.length} activities selected</Text>
+      <Text style={styles.subtitle}>
+        {calendarActivities.length} activities selected
+      </Text>
 
       <Pressable style={styles.activityButton} onPress={onChooseActivities}>
         <Text style={styles.activityButtonText}>Choose Activities</Text>
       </Pressable>
 
-      {selected.length === 0 ? (
+      {calendarActivities.length === 0 ? (
         <Text style={styles.empty}>No activities selected yet.</Text>
       ) : (
         <FlatList
-          data={selected}
+          data={calendarActivities}
           keyExtractor={(item) => String(item.id)}
           style={styles.list}
           contentContainerStyle={styles.listContent}
           renderItem={({ item }) => (
             <View style={styles.activityItem}>
               <View style={styles.activityHeader}>
-                <Text style={styles.activitySlogan}>{item.slogan}</Text>
+                <Text style={styles.activitySlogan}>{item.activityTitle}</Text>
                 <Pressable
                   style={styles.removeButton}
                   onPress={() => onRemoveActivity(item.id)}
@@ -63,10 +87,7 @@ export default function HomeScreen({
                   <Text style={styles.removeText}>Remove</Text>
                 </Pressable>
               </View>
-              <Text style={styles.activityText}>{item.activity}</Text>
-              <Text style={styles.activityInterval}>
-                Every {item.intervalMinutes} min
-              </Text>
+              <Text style={styles.activityInterval}>Every {item.time}</Text>
             </View>
           )}
         />

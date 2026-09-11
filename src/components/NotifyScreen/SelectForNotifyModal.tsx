@@ -5,7 +5,6 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from "react-native";
 
@@ -17,7 +16,7 @@ type Props = {
   visible: boolean;
   activities: SelectedActivity[];
 
-  onAddActivity: (id: number, intervalMinutes: number) => void;
+  onAddActivity: (id: number, remindTime: string) => void;
 
   onRemoveActivity: (id: number) => void;
 
@@ -36,7 +35,10 @@ export default function ActivityPickerModal({
     null,
   );
 
-  const [intervalText, setIntervalText] = useState("60");
+  const [selectedRemindTimes, setSelectedRemindTimes] = useState<
+    Record<number, string>
+  >({});
+  const REMIND_TIMES = ["07:30", "11:00", "14:00", "16:00", "21:00"];
 
   useEffect(() => {
     const loadActivities = async () => {
@@ -49,8 +51,28 @@ export default function ActivityPickerModal({
 
   const isSelected = (id: number) => activities.some((x) => x.id === id);
 
-  const getInterval = (id: number) =>
-    activities.find((x) => x.id === id)?.intervalMinutes;
+  const getRemindTimes = (id: number) =>
+    activities.find((x) => x.id === id)?.remindTimes.join(", ") ?? "";
+
+  const selectedRemindTime =
+    selectedActivityId === null
+      ? ""
+      : (selectedRemindTimes[selectedActivityId] ?? "");
+
+  const handleSaveRemindTimes = () => {
+    if (selectedActivityId === null) return;
+
+    if (selectedRemindTime.length === 0) return;
+
+    onAddActivity(selectedActivityId, selectedRemindTime);
+
+    setSelectedRemindTimes((prev) => {
+      const next = { ...prev };
+      delete next[selectedActivityId];
+      return next;
+    });
+    setSelectedActivityId(null);
+  };
 
   const handlePressActivity = (id: number) => {
     if (isSelected(id)) {
@@ -61,22 +83,14 @@ export default function ActivityPickerModal({
     setSelectedActivityId(id);
   };
 
-  const handleSaveInterval = () => {
-    if (selectedActivityId === null) {
-      return;
-    }
+  const toggleRemindTime = (time: string) => {
+    if (selectedActivityId === null) return;
 
-    const interval = Number(intervalText);
-
-    if (Number.isNaN(interval) || interval <= 0) {
-      return;
-    }
-
-    onAddActivity(selectedActivityId, interval);
-
-    setSelectedActivityId(null);
+    setSelectedRemindTimes((prev) => ({
+      ...prev,
+      [selectedActivityId]: prev[selectedActivityId] === time ? "" : time,
+    }));
   };
-
   return (
     <>
       <Modal visible={visible} animationType="slide">
@@ -99,7 +113,7 @@ export default function ActivityPickerModal({
 
                   {selected && (
                     <Text style={styles.interval}>
-                      Every {getInterval(item.id)} min
+                      {getRemindTimes(item.id)}
                     </Text>
                   )}
                 </Pressable>
@@ -122,25 +136,53 @@ export default function ActivityPickerModal({
           <View style={styles.dialog}>
             <Text style={styles.dialogTitle}>Reminder Interval</Text>
 
-            <TextInput
-              style={styles.input}
-              keyboardType="numeric"
-              value={intervalText}
-              onChangeText={setIntervalText}
-              placeholder="Minutes"
-            />
+            <View style={styles.timeContainer}>
+              {REMIND_TIMES.map((time) => {
+                const selected = selectedRemindTime === time;
 
-            <Text style={styles.helpText}>Example: 15, 30, 60</Text>
+                return (
+                  <Pressable
+                    key={time}
+                    onPress={() => toggleRemindTime(time)}
+                    style={[
+                      styles.timeChip,
+                      selected && styles.selectedTimeChip,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.timeChipText,
+                        selected && styles.selectedTimeChipText,
+                      ]}
+                    >
+                      {time}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
 
             <View style={styles.dialogButtons}>
               <Pressable
                 style={styles.cancelButton}
-                onPress={() => setSelectedActivityId(null)}
+                onPress={() => {
+                  if (selectedActivityId !== null) {
+                    setSelectedRemindTimes((prev) => {
+                      const next = { ...prev };
+                      delete next[selectedActivityId];
+                      return next;
+                    });
+                  }
+                  setSelectedActivityId(null);
+                }}
               >
                 <Text>Cancel</Text>
               </Pressable>
 
-              <Pressable style={styles.saveButton} onPress={handleSaveInterval}>
+              <Pressable
+                style={styles.saveButton}
+                onPress={handleSaveRemindTimes}
+              >
                 <Text
                   style={{
                     color: "#fff",
@@ -262,5 +304,32 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 8,
+  },
+  timeContainer: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    marginTop: 10,
+  },
+  timeChip: {
+    borderWidth: 1,
+    borderColor: "#ccc",
+    borderRadius: 20,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    margin: 5,
+  },
+
+  selectedTimeChip: {
+    backgroundColor: "#f97316",
+    borderColor: "#f97316",
+  },
+
+  timeChipText: {
+    color: "#333",
+  },
+
+  selectedTimeChipText: {
+    color: "#fff",
+    fontWeight: "600",
   },
 });

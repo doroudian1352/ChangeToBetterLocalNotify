@@ -3,10 +3,10 @@ import { useEffect, useMemo, useState } from "react";
 import { RemindActivityList } from "../operations/ActivityService";
 import { SelectedActivity } from "../types/SelectedActivity";
 import { RemindActivityDto } from "../types/CalendarModel";
-
+import { GetUserCalendars } from "./CalendarService";
 import {
-  scheduleActivityNotifications,
   cancelActivityNotifications,
+  scheduleActivityNotification,
 } from "./scheduler";
 import { SaveCalendarAct } from "./CalendarService";
 
@@ -14,13 +14,16 @@ import { info } from "../logger";
 
 export type SelectedDisplayActivity = {
   id: number;
-  slogan: string;
-  activity: string;
-  intervalMinutes: number;
+  activityTitle: string;
+  notificationId: string;
+  time: string;
 };
 
 export function useActivities() {
   const [activities, setActivities] = useState<SelectedActivity[]>([]);
+  const [userCalendar, setUserCalendar] = useState<SelectedDisplayActivity[]>(
+    [],
+  );
   const [remindActivities, setRemindActivities] = useState<RemindActivityDto[]>(
     [],
   );
@@ -35,8 +38,17 @@ export function useActivities() {
         setRemindActivities(data);
       }
     };
+    const loadUserCalendars = async () => {
+      try {
+        const calendars = await GetUserCalendars();
 
+        setUserCalendar(calendars);
+      } catch (error) {
+        console.error("Failed to load user calendars", error);
+      }
+    };
     void loadRemindActivities();
+    void loadUserCalendars();
 
     return () => {
       isMounted = false;
@@ -52,15 +64,15 @@ export function useActivities() {
 
         return {
           id: item?.id ?? activity.id,
-          slogan: item?.name ?? "",
-          activity: item?.description ?? "",
-          intervalMinutes: activity.intervalMinutes,
+          activityTitle: item?.name ?? "",
+          notificationId: activity.notificationIds[0] ?? "",
+          time: activity.remindTimes[0] ?? "",
         };
       }),
     [activities, remindActivities],
   );
 
-  const addActivity = async (id: number, intervalMinutes: number) => {
+  const addActivity = async (id: number, time: string) => {
     try {
       info(`Adding activity ${id}`);
 
@@ -71,22 +83,23 @@ export function useActivities() {
         await cancelActivityNotifications(existing.notificationIds);
       }
 
-      const ids = await scheduleActivityNotifications(id, intervalMinutes);
+      const notifyId = await scheduleActivityNotification(id, time);
       console.log("====================================");
-      console.log("Registered " + ids);
+      console.log("Registered " + notifyId);
       console.log("====================================");
-      await SaveCalendarAct(`${intervalMinutes}`, ids.join(","), id);
+      await SaveCalendarAct(time, notifyId, id);
 
       setActivities((prev) => [
         ...prev.filter((x) => x.id !== id),
         {
           id,
-          intervalMinutes,
-          notificationIds: ids,
+          // intervalMinutes,
+          remindTimes: [time],
+          notificationIds: new Array<string>().concat(notifyId),
         },
       ]);
 
-      info(`Scheduled ${ids.length} notifications`);
+      info(`Scheduled ${notifyId.length} notifications`);
     } catch (error) {
       console.error("addActivity failed", error);
     }
@@ -94,13 +107,15 @@ export function useActivities() {
 
   const removeActivity = async (id: number) => {
     try {
-      const activity = activities.find((x) => x.id === id);
+      const activity = userCalendar.find((x) => x.id === id);
 
       if (!activity) {
         return;
       }
 
-      await cancelActivityNotifications(activity.notificationIds);
+      await cancelActivityNotifications(
+        activity.notificationId ? [activity.notificationId] : [],
+      );
 
       setActivities((prev) => prev.filter((x) => x.id !== id));
 
