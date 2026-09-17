@@ -177,7 +177,11 @@ export async function scheduleActivityNotification(
   const [hours, minutes] = time.split(":").map(Number);
 
   const notificationId = await Notifications.scheduleNotificationAsync({
-    content: { title: "Reminder", body: "..." },
+    content: {
+      title: "Reminder",
+      body: item?.description ?? "You have a scheduled activity.",
+      sound: true,
+    },
     trigger: {
       type: Notifications.SchedulableTriggerInputTypes.DAILY,
       hour: hours,

@@ -72,7 +72,9 @@ export default function HomeScreen({
       ) : (
         <FlatList
           data={calendarActivities}
-          keyExtractor={(item) => String(item.id)}
+          keyExtractor={(item, index) =>
+            `${item.id}-${item.notificationId || item.time}-${index}`
+          }
           style={styles.list}
           contentContainerStyle={styles.listContent}
           renderItem={({ item }) => (

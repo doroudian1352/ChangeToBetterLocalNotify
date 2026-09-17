@@ -11,6 +11,8 @@ import {
 import { RemindActivityList } from "../../operations/ActivityService";
 import { RemindActivityDto } from "../../types/CalendarModel";
 import { SelectedActivity } from "../../types/SelectedActivity";
+import { GetUserCalendars } from "src/NotifyService/CalendarService";
+import { SelectedDisplayActivity } from "src/NotifyService/manageNotification";
 
 type Props = {
   visible: boolean;
@@ -31,6 +33,9 @@ export default function ActivityPickerModal({
   onClose,
 }: Props) {
   const [activitiesList, setActivitiesList] = useState<RemindActivityDto[]>([]);
+  const [userActivities, setUserActivities] = useState<
+    SelectedDisplayActivity[]
+  >([]);
   const [selectedActivityId, setSelectedActivityId] = useState<number | null>(
     null,
   );
@@ -46,10 +51,24 @@ export default function ActivityPickerModal({
       setActivitiesList(data);
     };
 
+    const loadUserCalendars = async () => {
+      try {
+        const calendars = await GetUserCalendars();
+        setUserActivities(calendars);
+      } catch (error) {
+        console.error("Failed to load user calendars", error);
+      }
+    };
+
     void loadActivities();
+    void loadUserCalendars();
   }, []);
 
   const isSelected = (id: number) => activities.some((x) => x.id === id);
+
+  const isTimeUsed = (time: string) => {
+    return userActivities.some((activity) => activity.time === time);
+  };
 
   const getRemindTimes = (id: number) =>
     activities.find((x) => x.id === id)?.remindTimes.join(", ") ?? "";
@@ -139,20 +158,27 @@ export default function ActivityPickerModal({
             <View style={styles.timeContainer}>
               {REMIND_TIMES.map((time) => {
                 const selected = selectedRemindTime === time;
-
+                const timeUsed = isTimeUsed(time);
                 return (
                   <Pressable
                     key={time}
-                    onPress={() => toggleRemindTime(time)}
+                    disabled={timeUsed}
+                    onPress={() => {
+                      if (!timeUsed) {
+                        toggleRemindTime(time);
+                      }
+                    }}
                     style={[
                       styles.timeChip,
                       selected && styles.selectedTimeChip,
+                      timeUsed && styles.disabledTimeChip,
                     ]}
                   >
                     <Text
                       style={[
                         styles.timeChipText,
                         selected && styles.selectedTimeChipText,
+                        timeUsed && styles.disabledTimeChipText,
                       ]}
                     >
                       {time}
@@ -331,5 +357,13 @@ const styles = StyleSheet.create({
   selectedTimeChipText: {
     color: "#fff",
     fontWeight: "600",
+  },
+  disabledTimeChip: {
+    backgroundColor: "#e5e7eb",
+    borderColor: "#d1d5db",
+  },
+
+  disabledTimeChipText: {
+    color: "#9ca3af",
   },
 });
