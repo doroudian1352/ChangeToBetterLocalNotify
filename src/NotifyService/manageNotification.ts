@@ -4,6 +4,8 @@ import { RemindActivityList } from "../operations/ActivityService";
 import { SelectedActivity } from "../types/SelectedActivity";
 import { RemindActivityDto } from "../types/CalendarModel";
 import { GetUserCalendars } from "./CalendarService";
+import { logInfo } from "../Utility/AppLogger";
+
 import {
   cancelActivityNotifications,
   scheduleActivityNotification,
@@ -87,6 +89,7 @@ export function useActivities() {
       console.log("====================================");
       console.log("Registered " + notifyId);
       console.log("====================================");
+      logInfo("Registered " + notifyId);
       await SaveCalendarAct(time, notifyId, id);
 
       setActivities((prev) => [

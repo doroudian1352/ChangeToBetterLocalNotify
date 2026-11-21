@@ -15,11 +15,15 @@ import Media from "./components/Acts/Media";
 import Calendar from "./components/Acts/Calendar";
 import NotificationScreen from "./components/NotifyScreen/NotificationScreen";
 import { useEffect, useState } from "react";
+import { installGlobalErrorHandler } from "./Utility/AppLogger";
+
 //import { registerForPushNotificationsAsync } from "./Utility/Permission";
 import {
   configureNotificationHandler,
   requestNotificationPermissions,
 } from "./NotifyService/setup";
+
+installGlobalErrorHandler();
 
 const Stack = createNativeStackNavigator();
 

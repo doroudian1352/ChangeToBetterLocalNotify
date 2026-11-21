@@ -1,5 +1,5 @@
 // LoginScreen.tsx
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   View,
   Text,
@@ -18,11 +18,6 @@ const LoginScreen = ({ navigation }: any) => {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    // This useEffect ensures the component's state is fully initialized
-    // before calling handleLogin.
-  }, [username, password, loading]); // Add dependencies – important!
-
   const handleLogin = async () => {
     if (!username || !password) {
       Alert.alert("Error", "Please enter both username and password");
@@ -34,9 +29,6 @@ const LoginScreen = ({ navigation }: any) => {
       const response = await login(username, password);
 
       if (response.isSuccess && response.data) {
-        // Store user data if needed
-        const userData = response.data;
-        // Navigate to home screen
         navigation.replace("Home");
       } else {
         Alert.alert("Login Failed", response.message || "Login failed");

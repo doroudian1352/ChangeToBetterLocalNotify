@@ -1,6 +1,7 @@
 import * as Notifications from "expo-notifications";
 import { RemindActivityList } from "../operations/ActivityService";
 import { step, info, warn } from "../logger";
+import { logInfo } from "../Utility/AppLogger";
 
 const HOURS_AHEAD = 24;
 const MS_PER_HOUR = 60 * 60 * 1000;
@@ -167,18 +168,23 @@ export async function scheduleActivityNotification(
   time: string,
 ): Promise<string> {
   const items = await RemindActivityList();
+
+  logInfo(
+    `scheduleActivityNotification: activityId=${activityId}, time=${time}`,
+  );
   const item = items.find((activity) => activity.id === activityId);
 
   const ids: string[] = [];
+
   console.log("====================================");
   console.log("Start Register Notification");
   console.log("====================================");
 
   const [hours, minutes] = time.split(":").map(Number);
-
+  logInfo(`activityName=${item?.name}`);
   const notificationId = await Notifications.scheduleNotificationAsync({
     content: {
-      title: "Reminder",
+      title: item?.name ?? "Reminder",
       body: item?.description ?? "You have a scheduled activity.",
       sound: true,
     },

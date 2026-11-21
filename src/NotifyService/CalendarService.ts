@@ -101,8 +101,6 @@ export const SaveCalendarAct = async (
   activityId: number,
 ): Promise<any> => {
   const token = await getToken();
-  //const decodedToken = await getDecodedToken();
-  // console.log("decodedToken", decodedToken);
   console.log(
     "SelectCalendarAct",
     JSON.stringify({
@@ -138,8 +136,6 @@ export const RegisterCalendarAct = async (
   activityId: number,
 ): Promise<any> => {
   const token = await getToken();
-  //const decodedToken = await getDecodedToken();
-  // console.log("decodedToken", decodedToken);
   console.log(
     "RegisterCalendarAct",
     JSON.stringify({
@@ -176,7 +172,9 @@ export const RegisterCalendarAct = async (
   return response.json();
 };
 
-export const GetUserCalendars = async (): Promise<SelectedDisplayActivity[]> => {
+export const GetUserCalendars = async (): Promise<
+  SelectedDisplayActivity[]
+> => {
   const token = await getToken();
 
   console.log("GetUserCalendars");

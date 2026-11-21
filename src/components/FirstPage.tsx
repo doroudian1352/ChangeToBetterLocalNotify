@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { View, ActivityIndicator, StyleSheet } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { getUserProfile } from "../operations/utils/storage";
+import { getDecodedToken } from "../operations/authService";
 import { RootStackParamList } from "../types/NavigateParam";
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
@@ -14,14 +14,14 @@ const FirstPage = () => {
   useEffect(() => {
     const checkAuth = async () => {
       try {
-        const userProfile = await getUserProfile();
-        if (!userProfile) {
-          navigation.navigate("Login");
+        const token = await getDecodedToken();
+        if (!token) {
+          navigation.replace("Login");
         } else {
-          navigation.navigate("Home");
+          navigation.replace("Home");
         }
       } catch (error) {
-        navigation.navigate("Login");
+        navigation.replace("Login");
       } finally {
         setLoading(false);
       }

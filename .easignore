@@ -1,0 +1,30 @@
+# Dependencies are installed by the EAS build environment.
+node_modules/
+
+# Generated web and bundler output.
+dist/
+
+# Local Expo and editor/tooling state.
+.expo/
+.kilo/
+.vscode/
+
+# Git metadata is not needed by the remote build.
+.git/
+
+# Android build caches and local-only files. Keep the native source tree.
+android/.gradle/
+android/.cxx/
+android/app/.cxx/
+android/app/build/
+android/build/
+android/local.properties
+android/debug.keystore
+android/app/debug.keystore
+android/**/*.iml
+
+# Local machine and temporary files.
+*.log
+*.local
+.DS_Store
+Thumbs.db

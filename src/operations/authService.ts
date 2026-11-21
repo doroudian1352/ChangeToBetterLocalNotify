@@ -4,23 +4,30 @@ import { API_ROUTES } from "../routes/ApiRoute";
 import { jwtDecode } from "jwt-decode";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LoginResponse, AuthTokenModel } from "../types/LoginModels";
+import { saveUserProfile, clearUserProfile } from "./utils/storage";
 
 export const login = async (
   email: string,
   password: string
 ): Promise<LoginResponse> => {
-  console.log(API_ROUTES.Auth_Login);
-  console.log("check");
-  console.log(email, password);
   const response = await axios.post<LoginResponse>(API_ROUTES.Auth_Login, {
     email,
     password,
   });
-  var jwtToken = response.data.data?.jwtToken || "";
-  console.log("jwtToken", jwtToken);
-  await AsyncStorage.setItem("login_token", jwtToken);
+  const loginData = response.data.data;
+  if (response.data.isSuccess && loginData?.jwtToken) {
+    await AsyncStorage.setItem("login_token", loginData.jwtToken);
+    await saveUserProfile(loginData);
+  }
   return response.data;
 };
+
+export async function logout(): Promise<void> {
+  await Promise.all([
+    AsyncStorage.removeItem("login_token"),
+    clearUserProfile(),
+  ]);
+}
 
 export async function getDecodedToken(): Promise<AuthTokenModel | null> {
   try {
@@ -29,6 +36,11 @@ export async function getDecodedToken(): Promise<AuthTokenModel | null> {
     if (!token) return null;
 
     const decoded: any = jwtDecode(token);
+
+    if (decoded.exp && decoded.exp * 1000 <= Date.now()) {
+      await logout();
+      return null;
+    }
 
     const model: AuthTokenModel = {
       userId: decoded.userid || decoded.sub, // depending on how you put it in C#

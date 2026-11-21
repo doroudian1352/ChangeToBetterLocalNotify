@@ -32,7 +32,7 @@ const Media: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [speakers, setSpeakers] = useState<SpeakerDto[]>([]);
   const [selectedSpeaker, setSelectedSpeaker] = useState<SpeakerDto | null>(
-    null
+    null,
   );
   const [speakerDropdownVisible, setSpeakerDropdownVisible] = useState(false);
   const [myFavorites, setMyFavorites] = useState(false);
@@ -41,6 +41,9 @@ const Media: React.FC = () => {
     const fetchVideos = async () => {
       try {
         const data = await GetVideos(skillId);
+        console.log("=============Videos=======================");
+        console.log(data);
+        console.log("====================================");
         setVideos(data);
       } catch (e) {
         console.error("Failed to load videos", e);
