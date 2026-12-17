@@ -32,7 +32,6 @@ export async function logout(): Promise<void> {
 export async function getDecodedToken(): Promise<AuthTokenModel | null> {
   try {
     const token = await AsyncStorage.getItem("login_token");
-    console.log("login_token", token);
     if (!token) return null;
 
     const decoded: any = jwtDecode(token);
@@ -62,7 +61,6 @@ export async function getDecodedToken(): Promise<AuthTokenModel | null> {
 export async function getToken(): Promise<string | null> {
   try {
     const token = await AsyncStorage.getItem("login_token");
-    console.log("login_token", token);
     if (!token) return null;
 
     return token;

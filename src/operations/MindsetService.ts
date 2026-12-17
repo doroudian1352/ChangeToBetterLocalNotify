@@ -39,7 +39,7 @@ export const GetUsefulActivities = async (
   }
 };
 
-export const GetVideos = async (tag?: string): Promise<VideoData[]> => {
+export const GetVideos = async (_tag?: string): Promise<VideoData[]> => {
   try {
     console.log(API_ROUTES.SKILL_VIDEOS());
 

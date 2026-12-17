@@ -13,61 +13,61 @@ import Login from "./components/Login/LoginScreen";
 import Writing from "./components/Acts/Writing";
 import Media from "./components/Acts/Media";
 import Calendar from "./components/Acts/Calendar";
-import NotificationScreen from "./components/NotifyScreen/NotificationScreen";
-import { useEffect, useState } from "react";
+import NotificationScreen from "./components/Wellbeing/Reminders";
+import Suggestion from "./components/Wellbeing/Suggestion";
+import ActivityDetail from "./components/Wellbeing/ActivityDetail";
+import type { RootStackParamList } from "./types/NavigateParam";
+import { navigationRef, flushPendingDestination, listenForReminderTaps } from "./wellbeing/navigation";
+import { useEffect } from "react";
 import { installGlobalErrorHandler } from "./Utility/AppLogger";
 
 //import { registerForPushNotificationsAsync } from "./Utility/Permission";
 import {
   configureNotificationHandler,
-  requestNotificationPermissions,
 } from "./NotifyService/setup";
 
 installGlobalErrorHandler();
 
-const Stack = createNativeStackNavigator();
+const Stack = createNativeStackNavigator<RootStackParamList>();
 
 const theme = {
   ...DefaultTheme,
   colors: {
     ...DefaultTheme.colors,
-    primary: "#2196f3",
-    secondary: "#f50057",
-    background: "#f5f5f5",
+    primary: "#7F152E",
+    onPrimary: "#FFFFFF",
+    secondary: "#EDAE01",
+    onSecondary: "#100C08",
+    tertiary: "#E94F08",
+    onTertiary: "#100C08",
+    background: "#FFFAF3",
   },
 };
 
 export default function App() {
-  const [notificationsEnabled, setNotificationsEnabled] = useState(false);
-
   useEffect(() => {
-    void (async () => {
-      configureNotificationHandler();
-
-      const granted = await requestNotificationPermissions();
-
-      setNotificationsEnabled(granted);
-
-      console.log("Notification permission:", granted);
-    })();
+    configureNotificationHandler();
+    return listenForReminderTaps();
   }, []);
 
   return (
     <PaperProvider theme={theme}>
-      <NavigationContainer>
+      <NavigationContainer ref={navigationRef} onReady={() => void flushPendingDestination()} onStateChange={() => void flushPendingDestination()}>
         <StatusBar style="auto" />
-        <Stack.Navigator initialRouteName="FirstPage">
+        <Stack.Navigator initialRouteName="FirstPage" screenOptions={{ headerStyle: { backgroundColor: "#FFFAF3" }, headerTintColor: "#7F152E", headerShadowVisible: false, headerTitleStyle: { fontWeight: "700" }, contentStyle: { backgroundColor: "#FFFAF3" } }}>
           <Stack.Screen
             name="FirstPage"
             component={FirstPage}
             options={{ headerShown: false }}
           />
           <Stack.Screen name="Login" component={Login} />
+          <Stack.Screen name="Suggestion" component={Suggestion} options={{ title: 'A small step' }} />
+          <Stack.Screen name="ActivityDetail" component={ActivityDetail} options={{ title: 'Activity' }} />
           <Stack.Screen
             name="Home"
             component={Home}
             options={{
-              headerShown: false,
+              headerShown: true,
               gestureEnabled: true,
             }}
           />
@@ -82,13 +82,14 @@ export default function App() {
           <Stack.Screen
             name="Writing"
             component={Writing}
-            options={{ headerShown: false }}
+            options={{ title: 'Writing' }}
           />
-          <Stack.Screen name="Media" component={Media} />
+          <Stack.Screen name="Media" component={Media} options={{ title: 'Videos' }} />
           <Stack.Screen name="Calendar" component={Calendar} />
           <Stack.Screen
             name="NotificationScreen"
             component={NotificationScreen}
+            options={{ title: 'Reminders' }}
           />
         </Stack.Navigator>
       </NavigationContainer>

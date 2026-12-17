@@ -9,6 +9,7 @@ lerna-debug.log*
 
 node_modules
 dist
+dist-wellbeing
 dist-ssr
 *.local
 
@@ -22,3 +23,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local design review artifacts
+.expo/design-preview.cjs
+.expo/design-preview.html
+.expo/icons.ttf
+.expo/home-theme-preview.png

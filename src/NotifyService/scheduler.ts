@@ -44,8 +44,9 @@ export async function scheduleHourlyNotifications(
     itemsCount: items.length,
   });
   try {
-    await Notifications.cancelAllScheduledNotificationsAsync();
-    info("Cleared existing scheduled notifications");
+    const pending = await Notifications.getAllScheduledNotificationsAsync();
+    await Promise.all(pending.filter(n => n.content.data?.reminderGroup === 'hourly').map(n => Notifications.cancelScheduledNotificationAsync(n.identifier)));
+    info("Cleared hourly-group notifications only");
   } catch (e) {
     warn("Failed to clear scheduled notifications prior to scheduling", e);
   }
@@ -59,6 +60,8 @@ export async function scheduleHourlyNotifications(
 
     await Notifications.scheduleNotificationAsync({
       content: {
+        data: { activityId: item.id, reminderGroup: 'hourly' },
+        data: { activityId: item.id, reminderGroup: 'hourly' },
         title: item.name,
         body: `Happy activity: ${item.description}`,
         sound: true,
@@ -108,8 +111,9 @@ export async function scheduleHomeArrivalNotification(): Promise<void> {
 export async function cancelHourlyNotifications(): Promise<void> {
   step("cancelHourlyNotifications: start");
   try {
-    await Notifications.cancelAllScheduledNotificationsAsync();
-    info("All scheduled notifications cancelled");
+    const pending = await Notifications.getAllScheduledNotificationsAsync();
+    await Promise.all(pending.filter(n => n.content.data?.reminderGroup === 'hourly').map(n => Notifications.cancelScheduledNotificationAsync(n.identifier)));
+    info("Hourly-group notifications cancelled");
   } catch (e) {
     warn("Failed to cancel scheduled notifications", e);
   }
@@ -184,6 +188,8 @@ export async function scheduleActivityNotification(
   logInfo(`activityName=${item?.name}`);
   const notificationId = await Notifications.scheduleNotificationAsync({
     content: {
+      data: { activityId },
+      data: { activityId },
       title: item?.name ?? "Reminder",
       body: item?.description ?? "You have a scheduled activity.",
       sound: true,

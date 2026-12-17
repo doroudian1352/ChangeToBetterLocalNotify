@@ -77,7 +77,7 @@ const VideoModal: React.FC<VideoModalProps> = ({ visible, onClose, item }) => {
                   resizeMode={ResizeMode.CONTAIN}
                   isMuted={false}
                   shouldPlay
-                  isLooping
+                  isLooping={false}
                   onLoadStart={() => {
                     setLoading(true);
                     setError(null);

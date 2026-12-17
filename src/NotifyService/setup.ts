@@ -1,6 +1,6 @@
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
-import { step, info, warn } from "../logger";
+import { step, info } from "../logger";
 
 export function configureNotificationHandler(): void {
   Notifications.setNotificationHandler({
@@ -19,8 +19,9 @@ export async function requestNotificationPermissions(): Promise<boolean> {
   info("Requesting notification permissions");
   if (Platform.OS === "android") {
     await Notifications.setNotificationChannelAsync("hourly-happiness", {
-      name: "Hourly happiness",
+      name: "Your reminders",
       importance: Notifications.AndroidImportance.HIGH,
+      sound: "default",
       vibrationPattern: [0, 250, 250, 250],
       lightColor: "#FF6B35",
     });

@@ -7,7 +7,7 @@ import type {
 import { skillBoxes as localSkillBoxes } from "../data/data";
 import { labelLists as localLabelLists } from "../data/labelList";
 import { API_ROUTES } from "../routes/ApiRoute";
-import { getDecodedToken, getToken } from "./authService";
+import { getToken } from "./authService";
 
 export const getSkillBoxes = async (): Promise<SkillBoxDetailObject[]> => {
   try {
@@ -73,16 +73,6 @@ export const addExperience = async (
   const token = await getToken();
   //const decodedToken = await getDecodedToken();
   // console.log("decodedToken", decodedToken);
-  console.log(
-    "addExperience",
-    JSON.stringify({
-      message,
-      typeid,
-      stepDetailId,
-      tagId,
-      userId: 0,
-    })
-  );
   const response = await fetch(API_ROUTES.ADD_EXPERIENCE, {
     method: "POST",
     headers: {
@@ -96,7 +86,6 @@ export const addExperience = async (
       typeid,
       stepDetailId,
       tagId,
-      userId: 0,
     }),
   });
   if (!response.ok) {
@@ -108,7 +97,7 @@ export const addExperience = async (
 export const getExperiences = async (): Promise<Experience[]> => {
   try {
     const token = await getToken();
-    console.log("getExperiences", token);
+
     const response = await fetch(API_ROUTES.List_EXPERIENCE, {
       headers: {
         "Content-Type": "application/json",

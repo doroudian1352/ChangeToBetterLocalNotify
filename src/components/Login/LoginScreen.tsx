@@ -12,6 +12,7 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { login } from "../../operations/authService";
+import { colors } from "../Wellbeing/UI";
 
 const LoginScreen = ({ navigation }: any) => {
   const [username, setUsername] = useState("");
@@ -29,7 +30,8 @@ const LoginScreen = ({ navigation }: any) => {
       const response = await login(username, password);
 
       if (response.isSuccess && response.data) {
-        navigation.replace("Home");
+        if (navigation.canGoBack()) navigation.goBack();
+        else navigation.replace("Home");
       } else {
         Alert.alert("Login Failed", response.message || "Login failed");
       }
@@ -72,7 +74,7 @@ const LoginScreen = ({ navigation }: any) => {
           disabled={loading}
         >
           {loading ? (
-            <ActivityIndicator color="#fff" />
+            <ActivityIndicator color={colors.onPrimary} />
           ) : (
             <Text style={styles.buttonText}>Log In</Text>
           )}
@@ -86,18 +88,21 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: "center",
-    backgroundColor: "#fff",
+    backgroundColor: colors.background,
     padding: 20,
   },
   innerContainer: {
     alignItems: "center",
   },
   title: {
+    color: colors.dark,
     fontSize: 28,
     fontWeight: "bold",
     marginBottom: 40,
   },
   input: {
+    backgroundColor: "#FFFFFF",
+    color: colors.dark,
     width: "100%",
     height: 50,
     borderColor: "#ccc",
@@ -108,7 +113,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   button: {
-    backgroundColor: "#007bff",
+    backgroundColor: colors.primary,
     paddingVertical: 14,
     paddingHorizontal: 30,
     borderRadius: 8,
@@ -118,7 +123,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#cccccc",
   },
   buttonText: {
-    color: "#fff",
+    color: colors.onPrimary,
     fontSize: 16,
     textAlign: "center",
     fontWeight: "600",

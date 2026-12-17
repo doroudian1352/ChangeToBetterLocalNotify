@@ -1,524 +1,152 @@
-import React, { useEffect, useMemo, useState } from "react";
-import {
-  Modal,
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  ScrollView,
-  StyleSheet,
-  ActivityIndicator,
-  Dimensions,
-  Image,
-} from "react-native";
-import { useNavigation, useRoute } from "@react-navigation/native";
-import { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import Icon from "react-native-vector-icons/Ionicons";
-import {
-  addExperience,
-  getExperiences,
-  getLabelLists,
-} from "../../operations/operation";
-import { GetGuidesByDetailId } from "../../operations/MindsetService";
-import type { GuidesModel } from "../../types";
-import { RootStackParamList } from "../../types/NavigateParam";
-
-type NavigationProp = NativeStackNavigationProp<RootStackParamList, "Writing">;
-
-const Writing: React.FC = () => {
-  const navigation = useNavigation<NavigationProp>();
-  const route = useRoute();
-  const params = (route as any)?.params || {};
-  const detailId = 1;
-  const [open, setOpen] = useState(true);
-  const [activeTab, setActiveTab] = useState<string>("write");
-
-  const step = useMemo(
-    () => params.step ?? { title: "Writing" },
-    [params.step]
-  );
-  const guideCategory = params.guideCategory ?? "writing";
-  const skillDetailId = params.skillDetailId ?? 0;
-
-  const [message, setMessage] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
-  const [experiences, setExperiences] = useState<any[]>([]);
-  const [historyLoading, setHistoryLoading] = useState(false);
-  const [historyError, setHistoryError] = useState<string | null>(null);
-  const [label, setLabel] = useState<any>(null);
-
-  const [guides, setGuides] = useState<GuidesModel[]>([]);
-  const [guidesLoading, setGuidesLoading] = useState(false);
-  const [currentGuideIndex, setCurrentGuideIndex] = useState(0);
-  const [isLabelExpanded, setIsLabelExpanded] = useState(false);
-
-  useEffect(() => {
-    const fetchLabel = async () => {
-      try {
-        const data = await getLabelLists(skillDetailId);
-        setLabel(data[0]); // Only take the first label
-      } catch (err: any) {
-      } finally {
-      }
+import { useEffect, useState } from 'react';
+import { Alert, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { usePreventRemove } from '@react-navigation/native';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '../../types/NavigateParam';
+import { api } from '../../wellbeing/api';
+import { optionLabels, type Context, type Entry, type Guide, type Options } from '../../wellbeing/model';
+import { Button, Card, ErrorNotice, Glyph, Loading, Page, colors, s } from '../Wellbeing/UI';
+export default function Writing({ route, navigation }: NativeStackScreenProps<RootStackParamList, 'Writing'>) {
+    const params = route.params;
+    const [options, setOptions] = useState<Options>();
+    const [context, setContext] = useState<Context>({});
+    const [id, setId] = useState<number>();
+    const [message, setMessage] = useState('');
+    const [saved, setSaved] = useState('');
+    const [savedContext, setSavedContext] = useState('{}');
+    const [guides, setGuides] = useState<Guide[]>([]);
+    const [index, setIndex] = useState(0);
+    const [history, setHistory] = useState<Entry[] | null>(null);
+    const [tab, setTab] = useState<'write' | 'history'>('write');
+    const [busy, setBusy] = useState(false);
+    const [loadingEntry, setLoadingEntry] = useState(false);
+    const [entryReady, setEntryReady] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const [guideError, setGuideError] = useState<string | null>(null);
+    const [success, setSuccess] = useState(false);
+    const [retry, setRetry] = useState(0);
+    const [topicsOpen, setTopicsOpen] = useState(false);
+    const selectedTopic = options?.writingOptions.find(option => option.id === context.writingOptionId);
+    const topicLabel = context.writingOptionId == null ? 'Free writing' : selectedTopic ? optionLabels[selectedTopic.code] ?? selectedTopic.title : 'Selected topic';
+    const selectTopic = (writingOptionId: number | null) => {
+        setContext(c => ({ ...c, writingOptionId }));
+        setTopicsOpen(false);
+        setSuccess(false);
     };
-    fetchLabel();
-  }, [skillDetailId]);
-
-  useEffect(() => {
-    if (activeTab === "history") {
-      const fetchExperiences = async () => {
-        setHistoryLoading(true);
-        setHistoryError(null);
-        try {
-          const data = await getExperiences();
-          setExperiences(data);
-        } catch (err: any) {
-          setHistoryError(err.message || "Failed to fetch experiences");
-        } finally {
-          setHistoryLoading(false);
-        }
-      };
-      fetchExperiences();
-    }
-  }, [activeTab]);
-
-  useEffect(() => {
-    if (open) {
-      setActiveTab("write");
-    }
-  }, [open]);
-
-  useEffect(() => {
-    const loadGuides = async () => {
-      if (!open || !guideCategory) return;
-      try {
-        setGuidesLoading(true);
-        const result = await GetGuidesByDetailId(detailId);
-        const sorted = [...result].sort(
-          (a, b) => (a.priority ?? 0) - (b.priority ?? 0)
-        );
-        setGuides(sorted);
-        setCurrentGuideIndex(0);
-      } catch (e) {
+    const dirty = message !== saved || (message.trim().length > 0 && JSON.stringify(context) !== savedContext);
+    usePreventRemove(dirty, ({ data }) => Alert.alert('Keep your writing?', 'Your changes have not been saved.', [
+        { text: 'Keep writing', style: 'cancel' }, { text: 'Discard changes', style: 'destructive', onPress: () => navigation.dispatch(data.action) },
+    ]));
+    useEffect(() => { let active = true; void api.options().then(v => { if (active)
+        setOptions(v); }).catch(e => { if (active)
+        setGuideError(e.message); }); return () => { active = false; }; }, [retry]);
+    useEffect(() => {
+        let active = true;
+        setError(null);
+        setEntryReady(false);
+        setLoadingEntry(true);
+        setSuccess(false);
+        setTab('write');
+        setTopicsOpen(false);
+        const initial: Context = { helpNeedId: params?.helpNeedId, writingOptionId: params?.writingOptionId, sourceUsefulDataId: params?.sourceUsefulDataId, relatedActivityId: params?.relatedActivityId, stepDetailId: params?.skillDetailId || params?.stepDetailId || null };
+        const load = async () => {
+            const entry = params?.experienceId ? await api.entry(params.experienceId) : undefined;
+            if (!active)
+                return;
+            const c: Context = entry ? { helpNeedId: entry.helpNeedId, writingOptionId: entry.writingOptionId, sourceUsefulDataId: entry.sourceUsefulDataId, relatedActivityId: entry.relatedActivityId, stepDetailId: entry.stepDetailId, tagId: entry.tagId, exprienceTypeId: entry.exprienceTypeId } : initial;
+            setContext(c);
+            setSavedContext(JSON.stringify(c));
+            setId(entry?.id);
+            setMessage(entry?.message ?? '');
+            setSaved(entry?.message ?? '');
+            setEntryReady(true);
+        };
+        void load().catch(e => { if (active)
+            setError(e.message); }).finally(() => { if (active)
+            setLoadingEntry(false); });
+        return () => { active = false; };
+    }, [params, retry]);
+    useEffect(() => {
+        if (!options)
+            return;
+        let active = true;
+        setGuideError(null);
         setGuides([]);
-      } finally {
-        setGuidesLoading(false);
-      }
-    };
-    loadGuides();
-  }, [open, guideCategory]);
-
-  return (
-    <Modal
-      visible={open}
-      animationType="slide"
-      onRequestClose={() => {
-        setOpen(false);
-        navigation.goBack();
-      }}
-    >
-      <ScrollView contentContainerStyle={styles.container}>
-        <View style={styles.headerRow}>
-          {label?.image && (
-            <Image
-              source={label.image}
-              style={styles.inlineImage}
-              resizeMode="cover"
-            />
-          )}
-          <Text style={styles.inlineTitle}>{step?.title}</Text>
+        setIndex(0);
+        const need = options.helpNeeds.find(n => n.id === context.helpNeedId)?.code;
+        void api.guides(need, context.writingOptionId).then(rows => { if (active)
+            setGuides(rows); }).catch(e => { if (active)
+            setGuideError(e.message); });
+        return () => { active = false; };
+    }, [options, context.helpNeedId, context.writingOptionId]);
+    const loadHistory = async () => { setTab('history'); setError(null); setHistory(null); try {
+        setHistory(await api.entries());
+    }
+    catch (e) {
+        setError((e as Error).message);
+    } };
+    const save = async () => { setBusy(true); setError(null); try {
+        const entryId = await api.saveEntry(message.trim(), context, id);
+        setId(entryId);
+        setMessage(message.trim());
+        setSaved(message.trim());
+        setSavedContext(JSON.stringify(context));
+        setSuccess(true);
+    }
+    catch (e) {
+        setError((e as Error).message);
+    }
+    finally {
+        setBusy(false);
+    } };
+    return <Page companion="writing" accent="green" iconColor="#ea580c" icon="pencil-outline" title="Make room for your thoughts." subtitle="A few words can be a fresh start.">
+    <View style={s.row}><Button secondary={tab !== 'write'} icon="pencil-outline" label="Write" onPress={() => setTab('write')}/><Button secondary={tab !== 'history'} icon="notebook-outline" label="My writing" onPress={() => void loadHistory()}/></View>
+    <ErrorNotice error={error} retry={!entryReady ? () => setRetry(v => v + 1) : tab === 'history' ? () => void loadHistory() : undefined}/>
+    {tab === 'history' ? <>{!history && !error && <Loading />}{history?.length === 0 && <Text style={s.text}>Your saved writing will appear here.</Text>}{history?.map(entry => <Card key={entry.id}><Text numberOfLines={3} style={s.text}>{entry.message}</Text><Button secondary label="Continue writing" onPress={() => navigation.push('Writing', { experienceId: entry.id })}/></Card>)}</> : <>
+      {loadingEntry && <Loading />}{entryReady && <>
+        {!!context.sourceUsefulDataId && <Text style={s.muted}>Reflecting on a video · choose any writing option.</Text>}
+        <Text style={s.heading}>What would you like to write about?</Text>
+        <View>
           <TouchableOpacity
-            onPress={() => {
-              setOpen(false);
-              navigation.goBack();
-            }}
-            style={styles.closeButton}
+            accessibilityRole="combobox"
+            accessibilityLabel="Writing topic"
+            accessibilityValue={{ text: topicLabel }}
+            accessibilityState={{ expanded: topicsOpen, disabled: busy }}
+            disabled={busy}
+            onPress={() => setTopicsOpen(open => !open)}
+            style={[s.input, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, borderColor: colors.orange, borderWidth: 2 }]}
           >
-            <Icon name="close" size={24} color="#666" />
+            <Text style={[s.text, { flex: 1 }]}>{topicLabel}</Text>
+            <Glyph name={topicsOpen ? 'chevron-up' : 'chevron-down'} />
           </TouchableOpacity>
+          {topicsOpen && <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" style={{ maxHeight: 260, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DDE1E7', borderRadius: 16 }}>
+            {[{ id: null, title: 'Free writing' }, ...(options?.writingOptions.map(option => ({ id: option.id, title: optionLabels[option.code] ?? option.title })) ?? [])].map(option => {
+              const selected = (context.writingOptionId ?? null) === option.id;
+              return <TouchableOpacity key={option.id ?? 'free'} accessibilityRole="radio" accessibilityState={{ checked: selected }} onPress={() => selectTopic(option.id)} style={{ minHeight: 50, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: selected ? colors.gold : '#FFFFFF' }}>
+                <Text style={[s.text, { flex: 1 }]}>{option.title}</Text>
+                {selected && <Glyph name="check" size={20} />}
+              </TouchableOpacity>;
+            })}
+          </ScrollView>}
         </View>
-
-        <View style={styles.tabContainer}>
-          {["write", "history"].map((tab) => (
-            <TouchableOpacity
-              key={tab}
-              onPress={() => setActiveTab(tab)}
-              style={[styles.tab, activeTab === tab && styles.activeTab]}
-            >
-              <Text
-                style={[
-                  styles.tabText,
-                  activeTab === tab && styles.activeTabText,
-                ]}
-              >
-                {tab.toUpperCase()}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        <View style={styles.content}>
-          {activeTab === "write" && (
-            <View style={styles.inputSection}>
-              <View style={styles.guidesContainer}>
-                {guidesLoading ? (
-                  <ActivityIndicator size="small" color="#007AFF" />
-                ) : guides.length > 0 ? (
-                  <View style={styles.slider}>
-                    <View style={styles.sliderHeader}>
-                      <TouchableOpacity
-                        onPress={() =>
-                          setCurrentGuideIndex((prev) =>
-                            prev === 0 ? guides.length - 1 : prev - 1
-                          )
-                        }
-                        style={styles.navButton}
-                      >
-                        <Icon name="chevron-back" size={22} color="#28A745" />
-                      </TouchableOpacity>
-                      <Text style={styles.sliderIndexText}>
-                        {currentGuideIndex + 1}/{guides.length}
-                      </Text>
-                      <TouchableOpacity
-                        onPress={() =>
-                          setCurrentGuideIndex((prev) =>
-                            prev === guides.length - 1 ? 0 : prev + 1
-                          )
-                        }
-                        style={styles.navButton}
-                      >
-                        <Icon
-                          name="chevron-forward"
-                          size={22}
-                          color="#28A745"
-                        />
-                      </TouchableOpacity>
-                    </View>
-                    <Text style={styles.guideText}>
-                      <Text style={styles.guideTag}>
-                        {guides[currentGuideIndex]?.tag}
-                      </Text>
-                      : {guides[currentGuideIndex]?.guide}
-                    </Text>
-                  </View>
-                ) : null}
-              </View>
-              <TextInput
-                style={styles.input}
-                placeholder="Write According to above guide" /*{
-                  
-                  label?.type === "writing"
-                    ? "Write your emotions..."
-                    : "Write your experience..."
-                }*/
-                value={message}
-                onChangeText={setMessage}
-                multiline
-                numberOfLines={4}
-              />
-              <TouchableOpacity
-                style={styles.button}
-                onPress={async () => {
-                  setLoading(true);
-                  setError(null);
-                  setSuccess(false);
-                  try {
-                    await addExperience(
-                      message,
-                      step?.id,
-                      skillDetailId,
-                      guides[currentGuideIndex]?.tagId
-                    );
-                    setSuccess(true);
-                    setMessage("");
-                  } catch (err: any) {
-                    setError(err.message || "Failed to add experience");
-                  } finally {
-                    setLoading(false);
-                  }
-                }}
-                disabled={loading}
-              >
-                <Text style={styles.buttonText}>
-                  Write
-                  {/*{loading
-                    ? "Adding..."
-                    : label?.type === "writing"
-                    ? "Write your emotions"
-                    : "Add Experience"}*/}
-                </Text>
-              </TouchableOpacity>
-              {error && <Text style={styles.errorText}>{error}</Text>}
-              {success && (
-                <Text style={styles.successText}>Experience added!</Text>
-              )}
-              {/* Start area of collapse */}
-              {label && (
-                <View style={styles.collapsibleSection}>
-                  <TouchableOpacity
-                    style={styles.collapseHeader}
-                    onPress={() => setIsLabelExpanded(!isLabelExpanded)}
-                    activeOpacity={0.7}
-                  >
-                    <Text style={styles.collapseHeaderText}>
-                      Additional Information
-                    </Text>
-                    <Icon
-                      name={isLabelExpanded ? "chevron-up" : "chevron-down"}
-                      size={20}
-                      color="#28A745"
-                    />
-                  </TouchableOpacity>
-
-                  {isLabelExpanded && (
-                    <View style={styles.labelItem}>
-                      <Text style={styles.labelsTitle}>
-                        {label.description}
-                      </Text>
-                    </View>
-                  )}
-                </View>
-              )}
-              {/* End area of collapse */}
+        <ErrorNotice error={guideError}/>
+        <View style={{ borderRadius: 22, borderWidth: 1, borderColor: colors.gold, backgroundColor: '#FFFFFF', padding: 16, gap: 16 }}>
+          <View style={{ backgroundColor: colors.pale, borderRadius: 16, padding: 16, gap: 10 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Glyph name="lightbulb-on-outline" color={colors.primary} size={24}/>
+              <Text accessibilityRole="header" style={[s.heading, { flex: 1, fontSize: 18 }]}>Need an idea? Try this</Text>
             </View>
-          )}
-
-          {activeTab === "history" && (
-            <View style={styles.historySection}>
-              {historyLoading ? (
-                <ActivityIndicator size="small" color="#007AFF" />
-              ) : historyError ? (
-                <Text style={styles.errorText}>{historyError}</Text>
-              ) : experiences.length === 0 ? (
-                <Text style={styles.infoText}>No history yet.</Text>
-              ) : (
-                experiences.map((exp) => (
-                  <View key={exp.id} style={styles.experienceItem}>
-                    <Text style={styles.expType}> {exp.tagTitle}</Text>
-                    <Text style={styles.expMessage}>{exp.message}</Text>
-                  </View>
-                ))
-              )}
-            </View>
-          )}
+            <Text style={s.text}>{guides[index]?.guide?.trim() || params?.prompt?.trim() || 'What is on your mind today?'}</Text>
+            <Text style={s.muted}>Answer below, or write freely about anything on your mind.</Text>
+            {guides.length > 1 && <Button secondary icon="refresh" label="Try another question" onPress={() => setIndex(v => (v + 1) % guides.length)}/>}
+          </View>
+          <Text accessibilityRole="header" style={s.heading}>Your words</Text>
+          <TextInput accessibilityLabel="Your writing" style={[s.input, { minHeight: 200, textAlignVertical: 'top' }]} placeholder="Write your thoughts here…" multiline maxLength={4000} value={message} editable={!busy} onChangeText={value => { setMessage(value); setSuccess(false); }}/>
         </View>
-      </ScrollView>
-    </Modal>
-  );
-};
-
-const styles = StyleSheet.create({
-  container: {
-    padding: 20,
-    paddingBottom: 40,
-    backgroundColor: "#fff",
-    minHeight: Dimensions.get("window").height,
-  },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 16,
-    paddingBottom: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: "#e0e0e0",
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: "bold",
-    flex: 1,
-    marginRight: 16,
-  },
-  tabContainer: {
-    flexDirection: "row",
-    justifyContent: "space-around",
-    marginBottom: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: "#e0e0e0",
-    paddingBottom: 8,
-  },
-  tab: {
-    padding: 10,
-    borderBottomWidth: 2,
-    borderColor: "transparent",
-  },
-  activeTab: {
-    borderColor: "#007AFF",
-  },
-  tabText: {
-    fontSize: 14,
-    fontWeight: "500",
-    color: "#666",
-  },
-  activeTabText: {
-    color: "#007AFF",
-  },
-  content: {
-    flex: 1,
-  },
-  description: {
-    fontSize: 16,
-    lineHeight: 22,
-  },
-  inputSection: {
-    gap: 12,
-  },
-  input: {
-    borderColor: "#ccc",
-    borderWidth: 1,
-    borderRadius: 8,
-    padding: 6,
-    minHeight: 130,
-    textAlignVertical: "top",
-  },
-  button: {
-    backgroundColor: "#154411",
-    padding: 6,
-    borderRadius: 8,
-    alignItems: "center",
-  },
-  buttonText: {
-    color: "#fff",
-    fontWeight: "500",
-  },
-  errorText: {
-    color: "red",
-    marginTop: 8,
-  },
-  successText: {
-    color: "green",
-    marginTop: 8,
-  },
-  historySection: {
-    marginTop: 10,
-    gap: 10,
-  },
-  infoText: {
-    fontStyle: "italic",
-    color: "#666",
-  },
-  experienceItem: {
-    backgroundColor: "#e8f5e8",
-    padding: 12,
-    borderRadius: 8,
-  },
-  expMessage: {
-    fontSize: 15,
-  },
-  expType: {
-    fontSize: 13,
-    color: "#154411",
-    marginBottom: 4,
-    backgroundColor: "#f7fcf7",
-    padding: 4,
-    borderRadius: 8,
-    fontWeight: "bold",
-  },
-  closeButton: {
-    marginLeft: 8,
-    padding: 4,
-  },
-  labelsSection: {
-    marginTop: 1,
-    gap: 1,
-  },
-  labelsTitle: {
-    fontSize: 14,
-    fontWeight: "bold",
-    color: "#154411",
-  },
-  labelItem: {
-    backgroundColor: "#e8f5e8",
-    padding: 12,
-    borderRadius: 8,
-  },
-  labelText: {
-    fontSize: 15,
-  },
-  labelImage: {
-    width: "100%",
-    height: 100,
-    borderRadius: 8,
-    marginBottom: 12,
-  },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingBottom: 12,
-  },
-
-  headerImage: {
-    width: Dimensions.get("window").width - 60, // leave space for close button
-    height: 100,
-    borderRadius: 8,
-  },
-  inlineImage: {
-    width: 90,
-    height: 70,
-    borderRadius: 8,
-    marginRight: 12,
-  },
-
-  inlineTitle: {
-    flex: 1,
-    fontSize: 17,
-    fontWeight: "500",
-    color: "#e88e0e",
-    flexShrink: 1,
-  },
-  guidesContainer: {
-    marginBottom: 8,
-  },
-  slider: {
-    backgroundColor: "#e8f5e8",
-    borderRadius: 8,
-    padding: 10,
-    borderWidth: 1,
-    borderColor: "#28A745",
-  },
-  sliderHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 6,
-  },
-  navButton: {
-    padding: 4,
-  },
-  sliderIndexText: {
-    color: "#28A745",
-    fontSize: 12,
-    fontWeight: "600",
-  },
-  guideText: {
-    fontSize: 14,
-    color: "#154411",
-    lineHeight: 20,
-  },
-  guideTag: {
-    fontWeight: "bold",
-  },
-  collapsibleSection: {
-    marginTop: 12,
-  },
-  collapseHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    backgroundColor: "#f8f9fa",
-    padding: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#e9ecef",
-  },
-  collapseHeaderText: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#28A745",
-  },
-});
-
-export default Writing;
+        <Text style={s.muted}>{message.length}/4000</Text><Button label={busy ? 'Saving…' : id ? 'Save changes' : 'Save writing'} disabled={busy || !message.trim()} onPress={() => void save()}/>
+        {success && <Text accessibilityLiveRegion="polite" style={s.text}>Saved. Thank you for taking this moment for yourself.</Text>}
+        {!!id && !dirty && <Button secondary icon="bell-plus-outline" label="Remind me to continue" onPress={() => navigation.navigate('NotificationScreen', { title: 'Continue your writing', target: { actionType: 'ContinueWriting', experienceId: id, helpNeedId: context.helpNeedId } })}/>}
+      </>}
+    </>}
+  </Page>;
+}

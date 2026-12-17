@@ -4,6 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "start": "expo start",
+    "typecheck:mobile": "tsc -p tsconfig.mobile.json",
+    "test:wellbeing": "node --test tests/wellbeing.test.cjs",
+    "bundle:android": "expo export --platform android --output-dir dist-wellbeing",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
