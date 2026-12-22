@@ -15,6 +15,11 @@ buildscript {
 allprojects {
   repositories {
     google()
+    // Expo SecureStore needs this artifact even when Google Maven is unreachable.
+    maven {
+      url 'https://maven.aliyun.com/repository/google'
+      content { includeVersion 'androidx.biometric', 'biometric', '1.1.0' }
+    }
     mavenCentral()
     maven { url 'https://www.jitpack.io' }
   }

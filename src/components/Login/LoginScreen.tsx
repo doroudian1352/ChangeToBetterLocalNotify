@@ -1,18 +1,8 @@
-// LoginScreen.tsx
 import { useState } from "react";
-import {
-  View,
-  Text,
-  TextInput,
-  StyleSheet,
-  Alert,
-  TouchableOpacity,
-  KeyboardAvoidingView,
-  Platform,
-  ActivityIndicator,
-} from "react-native";
+import { Alert, KeyboardAvoidingView, Platform, Text, TextInput } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { login } from "../../operations/authService";
-import { colors } from "../Wellbeing/UI";
+import { Button, Card, Page, colors, s } from "../Wellbeing/UI";
 
 const LoginScreen = ({ navigation }: any) => {
   const [username, setUsername] = useState("");
@@ -20,114 +10,51 @@ const LoginScreen = ({ navigation }: any) => {
   const [loading, setLoading] = useState(false);
 
   const handleLogin = async () => {
-    if (!username || !password) {
+    if (!username.trim() || !password) {
       Alert.alert("Error", "Please enter both username and password");
       return;
     }
 
     setLoading(true);
     try {
-      const response = await login(username, password);
+      const response = await login(username.trim(), password);
 
-      if (response.isSuccess && response.data) {
+      if (response.isSuccess && response.data?.jwtToken) {
         if (navigation.canGoBack()) navigation.goBack();
         else navigation.replace("Home");
       } else {
-        Alert.alert("Login Failed", response.message || "Login failed");
+        Alert.alert("Unable to sign in", response.message || "Check your username and password.");
       }
     } catch (error) {
-      Alert.alert("Error", "An error occurred during login. Please try again.");
+      Alert.alert("Error", "Unable to sign in. Check your connection and try again.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
-      <View style={styles.innerContainer}>
-        <Text style={styles.title}>Login</Text>
-
-        <TextInput
-          style={styles.input}
-          placeholder="Username"
-          value={username}
-          onChangeText={setUsername}
-          autoCapitalize="none"
-          editable={!loading}
-        />
-
-        <TextInput
-          style={styles.input}
-          placeholder="Password"
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry
-          editable={!loading}
-        />
-
-        <TouchableOpacity
-          style={[styles.button, loading && styles.buttonDisabled]}
-          onPress={handleLogin}
-          disabled={loading}
-        >
-          {loading ? (
-            <ActivityIndicator color={colors.onPrimary} />
-          ) : (
-            <Text style={styles.buttonText}>Log In</Text>
-          )}
-        </TouchableOpacity>
-      </View>
-    </KeyboardAvoidingView>
+    <SafeAreaView edges={["top"]} style={s.page}>
+      <KeyboardAvoidingView style={s.page} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <Page companion="welcome" icon="white-balance-sunny" iconColor="#ea580c"
+          title="Welcome!" subtitle="Take a moment for yourself today.">
+          <Card accent="orange">
+            <Text style={s.heading}>Username</Text>
+            <TextInput style={s.input} accessibilityLabel="Username" autoComplete="username"
+              autoCapitalize="none" autoCorrect={false} editable={!loading}
+              value={username} onChangeText={setUsername} />
+            <Text style={s.heading}>Password</Text>
+            <TextInput style={s.input} accessibilityLabel="Password" autoComplete="current-password"
+              secureTextEntry editable={!loading} returnKeyType="go" onSubmitEditing={handleLogin}
+              value={password} onChangeText={setPassword} />
+            <Button icon="arrow-right-circle-outline" label={loading ? "Signing in…" : "Sign in"}
+              backgroundColor={colors.red} disabled={loading} onPress={handleLogin} />
+            {navigation.canGoBack() && <Button secondary icon="arrow-left" label="Go back"
+              disabled={loading} onPress={() => navigation.goBack()} />}
+          </Card>
+        </Page>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: "center",
-    backgroundColor: colors.background,
-    padding: 20,
-  },
-  innerContainer: {
-    alignItems: "center",
-  },
-  title: {
-    color: colors.dark,
-    fontSize: 28,
-    fontWeight: "bold",
-    marginBottom: 40,
-  },
-  input: {
-    backgroundColor: "#FFFFFF",
-    color: colors.dark,
-    width: "100%",
-    height: 50,
-    borderColor: "#ccc",
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 15,
-    marginBottom: 20,
-    fontSize: 16,
-  },
-  button: {
-    backgroundColor: colors.primary,
-    paddingVertical: 14,
-    paddingHorizontal: 30,
-    borderRadius: 8,
-    width: "100%",
-  },
-  buttonDisabled: {
-    backgroundColor: "#cccccc",
-  },
-  buttonText: {
-    color: colors.onPrimary,
-    fontSize: 16,
-    textAlign: "center",
-    fontWeight: "600",
-  },
-});
 
 export default LoginScreen;

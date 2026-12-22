@@ -153,7 +153,7 @@ test('duplicate tap delivery navigates once',async()=>{
 
 // Native host rules: primitive children must be under Text, including a literal space.
 const jsxRuntime = { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }), Fragment: Symbol('Fragment') };
-const nativeHosts = { View:'View',Text:'Text',ScrollView:'ScrollView',TouchableOpacity:'TouchableOpacity',TextInput:'TextInput',Image:'Image',ActivityIndicator:'ActivityIndicator',StyleSheet:{create:x=>x} };
+const nativeHosts = { View:'View',Text:'Text',ScrollView:'ScrollView',TouchableOpacity:'TouchableOpacity',TextInput:'TextInput',Image:'Image',ActivityIndicator:'ActivityIndicator',StyleSheet:{create:x=>x},useWindowDimensions:()=>({width:390,fontScale:1}) };
 function assertNativeText(node, inText=false) {
   if (node == null || typeof node === 'boolean') return;
   if (Array.isArray(node)) { node.forEach(child=>assertNativeText(child,inText)); return; }
@@ -233,4 +233,65 @@ test('Writing dropdown opens, selects one topic, and preserves writing context',
   combo().props.onPress();tree=render();
   find(tree,n=>n.props?.accessibilityRole==='radio' && n.props.children[0].props.children==='Free writing').props.onPress();
   tree=render();assert.equal(combo().props.accessibilityValue.text,'Free writing');assert.equal(state[1].writingOptionId,null);
+});
+test('mobile session survives restart, renews once after expiry and clears on logout', async () => {
+  const protectedData = new Map(), ordinary = new Map();
+  let calls = 0, expired = false;
+  const start = () => load('src/operations/authService.ts', {
+    axios: {post: async (_, body) => {
+      assert.equal(body.password, 'test-secret');
+      return {data:{isSuccess:true,data:{userId:1,jwtToken:'token' + ++calls}}};
+    }},
+    '../routes/ApiRoute': {API_ROUTES:{Auth_Login:'/signin'}},
+    'jwt-decode': {jwtDecode: token => ({sub:'1',exp:expired && token==='token1' ? 1 : 9999999999})},
+    '@react-native-async-storage/async-storage': {getItem:k=>ordinary.get(k),removeItem:k=>ordinary.delete(k),setItem:(k,v)=>ordinary.set(k,v)},
+    'expo-secure-store': {isAvailableAsync:()=>true,getItemAsync:k=>protectedData.get(k),setItemAsync:(k,v)=>protectedData.set(k,v),deleteItemAsync:k=>protectedData.delete(k)},
+    './utils/storage': {saveUserProfile:p=>ordinary.set('profile',JSON.stringify(p)),clearUserProfile:()=>ordinary.delete('profile')},
+  });
+  await start().login('user','test-secret');
+  const app=start();
+  assert.equal(await app.getToken(),'token1');
+  assert.equal(calls,1);
+  expired=true;
+  assert.deepEqual(await Promise.all([app.getToken(),app.getToken()]),['token2','token2']);
+  assert.equal(calls,2);
+  assert.doesNotMatch(JSON.stringify([...ordinary.values()]),/test-secret|token2/);
+  await app.logout();
+  assert.equal(await start().getToken(),null);
+  assert.equal(protectedData.size,0);
+});
+
+test('My writing removes only the confirmed entry after a successful response', async () => {
+  let slot=0, confirm, succeed=false;
+  const state=[], calls=[];
+  state[8]=[{id:17,message:'First'},{id:23,message:'Second'}];
+  state[9]='history';
+  const Writing=load('src/components/Acts/Writing.tsx',{
+    'react/jsx-runtime':jsxRuntime,
+    react:{useEffect(){},useState:initial=>{
+      const i=slot++; if(!(i in state))state[i]=initial;
+      return [state[i],v=>{state[i]=typeof v==='function'?v(state[i]):v;}];
+    }},
+    'react-native':{...nativeHosts,Alert:{alert:(_,__,buttons)=>{confirm=buttons.find(b=>b.style==='destructive').onPress;}}},
+    '@react-navigation/native':{usePreventRemove(){}},
+    '../../wellbeing/api':{api:{DeleteEntry:async id=>{calls.push(id);return succeed;}}},
+    '../../wellbeing/model':model,'../Wellbeing/UI':uiFixture(),
+  }).default;
+  function removeButtons(){
+    slot=0; const buttons=[];
+    function visit(node){
+      if(Array.isArray(node))return node.forEach(visit);
+      if(node?.props?.label==='Remove')buttons.push(node.props);
+      if(node?.props)visit(node.props.children);
+    }
+    visit(Writing({route:{},navigation:{}})); return buttons;
+  }
+  removeButtons()[1].onPress();
+  assert.deepEqual(calls,[]);
+  confirm(); await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(removeButtons().length,2);
+  succeed=true;
+  removeButtons()[1].onPress(); confirm(); await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(calls,[23,23]);
+  assert.deepEqual(state[8].map(e=>e.id),[17]);
 });

@@ -60,7 +60,7 @@ export default function App() {
             component={FirstPage}
             options={{ headerShown: false }}
           />
-          <Stack.Screen name="Login" component={Login} />
+          <Stack.Screen name="Login" component={Login} options={{ headerShown: false }} />
           <Stack.Screen name="Suggestion" component={Suggestion} options={{ title: 'A small step' }} />
           <Stack.Screen name="ActivityDetail" component={ActivityDetail} options={{ title: 'Activity' }} />
           <Stack.Screen

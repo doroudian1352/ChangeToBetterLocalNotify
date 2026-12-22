@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { Icon } from "react-native-paper";
@@ -70,6 +71,10 @@ export function Page({
   companion?: keyof typeof companions;
   children: ReactNode;
 }) {
+  const { fontScale, width } = useWindowDimensions();
+  // Reserve the same extra line on every screen when the text column is narrow.
+  const scale = Math.max(1, fontScale);
+  const heroHeight = Math.ceil(44 + 117 * scale + (width / scale < 360 ? 26 * scale : 0));
   return (
     <SafeAreaView style={s.page} edges={["left", "right", "bottom"]}>
       <ScrollView
@@ -77,21 +82,24 @@ export function Page({
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={s.content}
       >
-        <View style={[s.hero, { backgroundColor: accents[accent].surface }]}>
-          <View pointerEvents="none" style={[s.heroCircle, { backgroundColor: accents[accent].decoration }]} />
-          <View style={s.heroTop}>
-            <Text style={s.eyebrow}>CHANGE TO BETTER</Text>
-            <View style={[s.heroIcon, { backgroundColor: accents[accent].decoration }]}>
-              <Glyph name={icon} size={26} color={iconColor ?? accents[accent].onDecoration} />
+        <View style={s.heroShadow}>
+          <View style={[s.hero, {
+            minHeight: heroHeight,
+            backgroundColor: accents[accent].surface,
+            experimental_backgroundImage: `linear-gradient(165deg, ${accents[accent].surface} 0%, #FFFFFF 100%)`,
+          }]}>
+            <View style={s.heroCopy}>
+              <View style={s.heroTop}>
+                <Glyph name={icon} size={19} color={iconColor ?? accents[accent].ink} />
+                <Text style={s.eyebrow}>CHANGE TO BETTER</Text>
+              </View>
+              <Text accessibilityRole="header" style={s.title}>{title}</Text>
+              {!!subtitle && <Text style={s.subtitle}>{subtitle}</Text>}
             </View>
+            {companion && (
+              <Image source={companions[companion]} resizeMode="contain" style={s.companion} accessible={false} />
+            )}
           </View>
-          {companion && (
-            <Image source={companions[companion]} resizeMode="contain" style={s.companion} accessible={false} />
-          )}
-          <Text accessibilityRole="header" style={s.title}>
-            {title}
-          </Text>
-          {!!subtitle && <Text style={s.subtitle}>{subtitle}</Text>}
         </View>
         {children}
       </ScrollView>
@@ -202,47 +210,41 @@ export const s = StyleSheet.create({
     alignSelf: "center",
     gap: 20,
   },
+  heroShadow: {
+    borderRadius: 22,
+    backgroundColor: "#FFFFFF",
+    shadowColor: "#494949",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.14,
+    shadowRadius: 9,
+    elevation: 4,
+  },
   hero: {
-    backgroundColor: colors.blue,
-    borderRadius: 26,
-    padding: 24,
+    borderRadius: 22,
     overflow: "hidden",
-    gap: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 8,
+    paddingLeft: 16,
+    paddingRight: 8,
+    gap: 4,
   },
-  companion: { width: "100%", height: 170, alignSelf: "center" },
-  heroCircle: {
-    position: "absolute",
-    right: -52,
-    top: -72,
-    width: 190,
-    height: 190,
-    borderRadius: 95,
-    backgroundColor: colors.gold,
-    opacity: 0.3,
-  },
+  heroCopy: { flex: 1, gap: 4 },
+  companion: { width: "34%", maxWidth: 150, aspectRatio: 1.5 },
   heroTop: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
+    gap: 6,
   },
   eyebrow: {
     color: "#655647",
-    fontSize: 11,
-    letterSpacing: 2,
+    fontSize: 10,
+    letterSpacing: 1,
     fontWeight: "700",
     flexShrink: 1,
   },
-  heroIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    backgroundColor: "#FFFFFFB8",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  title: { fontSize: 30, lineHeight: 38, fontWeight: "700", letterSpacing: -0.6, color: colors.navy },
-  subtitle: { fontSize: 16, lineHeight: 24, color: colors.ink },
+  title: { fontSize: 22, lineHeight: 26, fontWeight: "700", letterSpacing: -0.4, color: colors.navy },
+  subtitle: { fontSize: 14, lineHeight: 19, color: colors.ink },
   card: {
     padding: 18,
     backgroundColor: "#FFFFFF",

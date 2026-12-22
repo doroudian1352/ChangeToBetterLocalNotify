@@ -85,6 +85,34 @@ export default function Writing({ route, navigation }: NativeStackScreenProps<Ro
     catch (e) {
         setError((e as Error).message);
     } };
+    const removeEntry = async (entryId: number) => {
+        setBusy(true);
+        setError(null);
+        try {
+            const result = await api.DeleteEntry(entryId);
+            if (result === false || (result && typeof result === 'object' && 'isSuccess' in result && !result.isSuccess))
+                throw new Error('Could not remove this entry. Please try again.');
+            setHistory(rows => rows?.filter(row => row.id !== entryId) ?? null);
+            if (entryId === id) {
+                setId(undefined);
+                setSaved('');
+                if (!dirty) setMessage('');
+                setSuccess(false);
+            }
+        } catch (e) {
+            setError((e as Error).message);
+        } finally {
+            setBusy(false);
+        }
+    };
+    const confirmRemoval = (entryId: number) => Alert.alert(
+        'Remove this entry?',
+        'This will permanently delete the saved writing.',
+        [
+            { text: 'Cancel', style: 'cancel' },
+            { text: 'Remove', style: 'destructive', onPress: () => void removeEntry(entryId) },
+        ],
+    );
     const save = async () => { setBusy(true); setError(null); try {
         const entryId = await api.saveEntry(message.trim(), context, id);
         setId(entryId);
@@ -100,9 +128,16 @@ export default function Writing({ route, navigation }: NativeStackScreenProps<Ro
         setBusy(false);
     } };
     return <Page companion="writing" accent="green" iconColor="#ea580c" icon="pencil-outline" title="Make room for your thoughts." subtitle="A few words can be a fresh start.">
-    <View style={s.row}><Button secondary={tab !== 'write'} icon="pencil-outline" label="Write" onPress={() => setTab('write')}/><Button secondary={tab !== 'history'} icon="notebook-outline" label="My writing" onPress={() => void loadHistory()}/></View>
+    <View style={s.row}><Button disabled={busy} secondary={tab !== 'write'} icon="pencil-outline" label="Write" onPress={() => setTab('write')}/><Button disabled={busy} secondary={tab !== 'history'} icon="notebook-outline" label="My writing" onPress={() => { if (tab !== 'history') void loadHistory(); }}/></View>
     <ErrorNotice error={error} retry={!entryReady ? () => setRetry(v => v + 1) : tab === 'history' ? () => void loadHistory() : undefined}/>
-    {tab === 'history' ? <>{!history && !error && <Loading />}{history?.length === 0 && <Text style={s.text}>Your saved writing will appear here.</Text>}{history?.map(entry => <Card key={entry.id}><Text numberOfLines={3} style={s.text}>{entry.message}</Text><Button secondary label="Continue writing" onPress={() => navigation.push('Writing', { experienceId: entry.id })}/></Card>)}</> : <>
+    {tab === 'history' ? <>{!history && !error && <Loading />}{history?.length === 0 && <Text style={s.text}>Your saved writing will appear here.</Text>}{history?.map(entry => <Card key={entry.id}><Text numberOfLines={3} style={s.text}>{entry.message}</Text>
+      <View style={[s.row, { alignItems: 'stretch' }]}>
+        <View style={{ flex: 1, minWidth: 125 }}>
+          <Button secondary disabled={busy} label="Continue writing" onPress={() => navigation.push('Writing', { experienceId: entry.id })}/>
+        </View>
+        <Button disabled={busy} icon="trash-can-outline" label="Remove" onPress={() => confirmRemoval(entry.id)}/>
+      </View>
+    </Card>)}</> : <>
       {loadingEntry && <Loading />}{entryReady && <>
         {!!context.sourceUsefulDataId && <Text style={s.muted}>Reflecting on a video · choose any writing option.</Text>}
         <Text style={s.heading}>What would you like to write about?</Text>
