@@ -26,6 +26,7 @@ export default function Writing({ route, navigation }: NativeStackScreenProps<Ro
     const [success, setSuccess] = useState(false);
     const [retry, setRetry] = useState(0);
     const [topicsOpen, setTopicsOpen] = useState(false);
+    const [editorFocused, setEditorFocused] = useState(false);
     const selectedTopic = options?.writingOptions.find(option => option.id === context.writingOptionId);
     const topicLabel = context.writingOptionId == null ? 'Free writing' : selectedTopic ? optionLabels[selectedTopic.code] ?? selectedTopic.title : 'Selected topic';
     const selectTopic = (writingOptionId: number | null) => {
@@ -127,7 +128,7 @@ export default function Writing({ route, navigation }: NativeStackScreenProps<Ro
     finally {
         setBusy(false);
     } };
-    return <Page companion="writing" accent="green" iconColor="#ea580c" icon="pencil-outline" title="Make room for your thoughts." subtitle="A few words can be a fresh start.">
+    return <Page compactHeader={editorFocused && tab === 'write'} companion="writing" accent="green" iconColor="#ea580c" icon="pencil-outline" title="Make room for your thoughts." subtitle="A few words can be a fresh start.">
     <View style={s.row}><Button disabled={busy} secondary={tab !== 'write'} icon="pencil-outline" label="Write" onPress={() => setTab('write')}/><Button disabled={busy} secondary={tab !== 'history'} icon="notebook-outline" label="My writing" onPress={() => { if (tab !== 'history') void loadHistory(); }}/></View>
     <ErrorNotice error={error} retry={!entryReady ? () => setRetry(v => v + 1) : tab === 'history' ? () => void loadHistory() : undefined}/>
     {tab === 'history' ? <>{!history && !error && <Loading />}{history?.length === 0 && <Text style={s.text}>Your saved writing will appear here.</Text>}{history?.map(entry => <Card key={entry.id}><Text numberOfLines={3} style={s.text}>{entry.message}</Text>
@@ -135,7 +136,7 @@ export default function Writing({ route, navigation }: NativeStackScreenProps<Ro
         <View style={{ flex: 1, minWidth: 125 }}>
           <Button secondary disabled={busy} label="Continue writing" onPress={() => navigation.push('Writing', { experienceId: entry.id })}/>
         </View>
-        <Button disabled={busy} icon="trash-can-outline" label="Remove" onPress={() => confirmRemoval(entry.id)}/>
+        <Button disabled={busy} backgroundColor={colors.red} icon="trash-can-outline" label="Remove" onPress={() => confirmRemoval(entry.id)}/>
       </View>
     </Card>)}</> : <>
       {loadingEntry && <Loading />}{entryReady && <>
@@ -166,7 +167,7 @@ export default function Writing({ route, navigation }: NativeStackScreenProps<Ro
         </View>
         <ErrorNotice error={guideError}/>
         <View style={{ borderRadius: 22, borderWidth: 1, borderColor: colors.gold, backgroundColor: '#FFFFFF', padding: 16, gap: 16 }}>
-          <View style={{ backgroundColor: colors.pale, borderRadius: 16, padding: 16, gap: 10 }}>
+          {!editorFocused && <View style={{ backgroundColor: colors.pale, borderRadius: 16, padding: 16, gap: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <Glyph name="lightbulb-on-outline" color={colors.primary} size={24}/>
               <Text accessibilityRole="header" style={[s.heading, { flex: 1, fontSize: 18 }]}>Need an idea? Try this</Text>
@@ -174,9 +175,9 @@ export default function Writing({ route, navigation }: NativeStackScreenProps<Ro
             <Text style={s.text}>{guides[index]?.guide?.trim() || params?.prompt?.trim() || 'What is on your mind today?'}</Text>
             <Text style={s.muted}>Answer below, or write freely about anything on your mind.</Text>
             {guides.length > 1 && <Button secondary icon="refresh" label="Try another question" onPress={() => setIndex(v => (v + 1) % guides.length)}/>}
-          </View>
+          </View>}
           <Text accessibilityRole="header" style={s.heading}>Your words</Text>
-          <TextInput accessibilityLabel="Your writing" style={[s.input, { minHeight: 200, textAlignVertical: 'top' }]} placeholder="Write your thoughts here…" multiline maxLength={4000} value={message} editable={!busy} onChangeText={value => { setMessage(value); setSuccess(false); }}/>
+          <TextInput accessibilityLabel="Your writing" style={[s.input, { minHeight: editorFocused ? 360 : 200, textAlignVertical: 'top' }]} placeholder="Write your thoughts here…" multiline maxLength={4000} value={message} editable={!busy} onFocus={() => setEditorFocused(true)} onBlur={() => setEditorFocused(false)} onChangeText={value => { setMessage(value); setSuccess(false); }}/>
         </View>
         <Text style={s.muted}>{message.length}/4000</Text><Button label={busy ? 'Saving…' : id ? 'Save changes' : 'Save writing'} disabled={busy || !message.trim()} onPress={() => void save()}/>
         {success && <Text accessibilityLiveRegion="polite" style={s.text}>Saved. Thank you for taking this moment for yourself.</Text>}

@@ -61,6 +61,7 @@ export function Page({
   iconColor,
   accent = "green",
   companion,
+  compactHeader = false,
   children,
 }: {
   title: string;
@@ -69,6 +70,7 @@ export function Page({
   iconColor?: string;
   accent?: keyof typeof accents;
   companion?: keyof typeof companions;
+  compactHeader?: boolean;
   children: ReactNode;
 }) {
   const { fontScale, width } = useWindowDimensions();
@@ -84,19 +86,20 @@ export function Page({
       >
         <View style={s.heroShadow}>
           <View style={[s.hero, {
-            minHeight: heroHeight,
+            minHeight: compactHeader ? 0 : heroHeight,
+            paddingVertical: compactHeader ? 8 : 22,
             backgroundColor: accents[accent].surface,
             experimental_backgroundImage: `linear-gradient(165deg, ${accents[accent].surface} 0%, #FFFFFF 100%)`,
           }]}>
             <View style={s.heroCopy}>
-              <View style={s.heroTop}>
+              {!compactHeader && <View style={s.heroTop}>
                 <Glyph name={icon} size={19} color={iconColor ?? accents[accent].ink} />
                 <Text style={s.eyebrow}>CHANGE TO BETTER</Text>
-              </View>
+              </View>}
               <Text accessibilityRole="header" style={s.title}>{title}</Text>
-              {!!subtitle && <Text style={s.subtitle}>{subtitle}</Text>}
+              {!compactHeader && !!subtitle && <Text style={s.subtitle}>{subtitle}</Text>}
             </View>
-            {companion && (
+            {!compactHeader && companion && (
               <Image source={companions[companion]} resizeMode="contain" style={s.companion} accessible={false} />
             )}
           </View>
@@ -141,9 +144,9 @@ export function Button({
       <Glyph
         name={icon}
         size={20}
-        color={foregroundColor ?? (secondary ? colors.dark : colors.onPrimary)}
+        color={foregroundColor ?? (secondary && !backgroundColor ? colors.dark : colors.onPrimary)}
       />
-      <Text style={[s.buttonText, { color: foregroundColor ?? (secondary ? colors.dark : colors.onPrimary) }]}>
+      <Text style={[s.buttonText, { color: foregroundColor ?? (secondary && !backgroundColor ? colors.dark : colors.onPrimary) }]}>
         {label}
       </Text>
     </TouchableOpacity>
@@ -265,7 +268,7 @@ export const s = StyleSheet.create({
   button: {
     minHeight: 52,
     borderRadius: 16,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.orange,
     justifyContent: "center",
     flexDirection: "row",
     gap: 9,
